@@ -65,12 +65,30 @@ h1{font-size:27px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
 .btn .cnt{font-size:13px;font-weight:600;opacity:.9;white-space:nowrap}
 .btn .go{white-space:nowrap;flex:none}
 .btn.dis{background:#d8d6ea;box-shadow:none;pointer-events:none;justify-content:center}
+.sb{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;margin:0 -16px 14px;padding:8px 16px;background:var(--bg);transition:box-shadow .2s ease}
+.sb.stuck{box-shadow:0 6px 12px -10px rgba(21,19,42,.35)}
+.sbn{flex:1;min-width:0;font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+.sbx{flex:1;display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;background:var(--card);border-radius:14px;box-shadow:var(--shadow);border:2px solid transparent;transition:border-color .15s ease}
+.sbx:focus-within{border-color:var(--brand)}
+.sbi{width:22px;height:22px;flex:none;background:no-repeat center/20px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6880' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")}
+.sbx input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.sbx input::-webkit-search-cancel-button{display:none}
+.sbx input::placeholder{color:var(--sub)}
+.sbc{width:40px;height:40px;border:0;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:22px;line-height:1;cursor:pointer;flex:none}
+.sbc[hidden]{display:none}
+.sb.mini .sbn{display:block}
+.sb.mini .sbx{flex:none;width:48px;padding:0;justify-content:center;cursor:pointer}
+.sb.mini .sbx input,.sb.mini .sbc{display:none}
+.none{margin:0 2px 16px}.none[hidden],.p[hidden]{display:none}
+.nt{margin:4px 0 12px;font-size:16px;font-weight:600}
+.ask{display:inline-flex;align-items:center;min-height:48px;padding:12px 18px;border-radius:14px;background:var(--wa);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(31,143,78,.22)}
+.all{margin:20px 0 0;color:var(--sub);font-size:14px;font-weight:600}
 .card{background:var(--card);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
 .card h2{font-size:20px;margin:0 0 6px}.card p{margin:0;color:var(--sub)}
 .foot{margin:28px 0 0;text-align:right}
 .join{color:var(--sub);text-decoration:none;font-size:13px;font-weight:600;padding:8px 2px;display:inline-block}
 .join b{color:var(--brand);font-weight:700}
-@media (prefers-reduced-motion:reduce){.p,.btn,.ph img{transition:none}.p.pop{animation:none}.sk .ph{animation:none}}
+@media (prefers-reduced-motion:reduce){.sb,.sbx,.p,.btn,.ph img{transition:none}.p.pop{animation:none}.sk .ph{animation:none}}
 </style>
 </head>
 <body>
@@ -79,6 +97,6 @@ h1{font-size:27px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
 <noscript><div class="card"><h2>Vitrine</h2><p>Activez JavaScript pour voir les produits.</p></div></noscript>
 <div class="foot" id="foot"></div>
 </main>
-<script src="/v/vitrine.js?v=20261116e"></script>
+<script src="/v/vitrine.js?v=20261129a"></script>
 </body>
 </html>
