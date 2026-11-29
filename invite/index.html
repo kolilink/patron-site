@@ -246,6 +246,27 @@
     </div>
 
     <script>
+        // « Sur Patron » : le code QR d'une boutique, lu avec l'appareil photo du téléphone (pas avec Patron).
+        // /invite/?c=<22 caractères>. Patron installé : le lien s'ouvre déjà dans l'app (App Link / Universal Link) ;
+        // sinon cette page dit quoi faire : installer, puis scanner à nouveau. Le code lui-même ne quitte jamais ce
+        // téléphone (aucune requête), et il ne vit que 10 minutes sur le serveur.
+        (function () {
+            try {
+                var c = new URLSearchParams(window.location.search).get('c') || '';
+                if (!/^[A-Za-z0-9_-]{22}$/.test(c)) return;
+                document.querySelector('p.lede').textContent = 'Téléchargez Patron';
+                document.querySelector('.foot').textContent = 'Puis scannez le code à nouveau';
+                var wa = document.querySelector('.wa');
+                wa.textContent = 'Déjà sur Patron ? ';
+                var open = document.createElement('a');
+                open.href = 'patron://invite?c=' + c;
+                open.textContent = 'Ouvrir dans Patron';
+                wa.appendChild(open);
+            } catch (e) { /* page normale */ }
+        })();
+    </script>
+
+    <script>
         (function () {
             'use strict';
 
