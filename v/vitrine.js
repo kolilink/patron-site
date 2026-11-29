@@ -39,6 +39,82 @@
 
   if (!/^[A-Za-z0-9_-]{22}$/.test(t)) { closed('Boutique introuvable', 'Ce lien ne mène à aucune boutique. Demandez le bon lien au commerçant.'); return; }
 
+  // Search appears only where scrolling stops being faster (founder ruling 2026-11-29: from 12 products).
+  var SEARCH_FROM = 12;
+  // « Pagné », « PAGNE » and « pagne » are the same word to a customer typing fast on a small keyboard.
+  function fold(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+  // One field, filtering as she types: no button, no filters, no results page. It rides under the shop's name, then
+  // sticks to the top as a slim bar (name left, 🔍 right) once the name scrolls away. The basket survives every search.
+  // A search that finds nothing is never a dead end: one tap asks the shop for it on WhatsApp, and everything else shows.
+  function searchBar(d, count, phone) {
+    var bar = el('div', 'sb');
+    var mini = el('span', 'sbn', d.name); mini.setAttribute('aria-hidden', 'true');
+    var box = el('label', 'sbx');
+    var icon = el('span', 'sbi', ''); icon.setAttribute('aria-hidden', 'true');
+    var input = el('input'); input.type = 'search'; input.enterKeyHint = 'search'; input.autocomplete = 'off';
+    input.setAttribute('autocorrect', 'off'); input.spellcheck = false;
+    input.placeholder = 'Chercher parmi ' + count + ' produits';
+    input.setAttribute('aria-label', 'Chercher un produit');
+    var clear = el('button', 'sbc', '×'); clear.type = 'button'; clear.setAttribute('aria-label', 'Effacer'); clear.hidden = true;
+    box.appendChild(icon); box.appendChild(input); box.appendChild(clear);
+    bar.appendChild(mini); bar.appendChild(box);
+    app.appendChild(bar);
+
+    // The slim state: only once the big name has scrolled away, and never while she is typing or has a search on.
+    var hd = app.querySelector('.hd');
+    var away = false;
+    function slim() { bar.classList.toggle('mini', away && !input.value && document.activeElement !== input); }
+    if (hd && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { away = !es[0].isIntersecting; bar.classList.toggle('stuck', away); slim(); }).observe(hd);
+    }
+    icon.addEventListener('click', function () { if (bar.classList.contains('mini')) { bar.classList.remove('mini'); input.focus(); } });
+    input.addEventListener('focus', slim);
+    input.addEventListener('blur', slim);
+
+    var grid, cards, none;
+    function run() {
+      var q = fold(input.value), words = q ? q.split(' ') : [], hits = 0;
+      clear.hidden = !input.value;
+      cards.forEach(function (c) {
+        var ok = words.every(function (w) { return c.key.indexOf(w) !== -1; });
+        c.card.hidden = !ok; if (ok) hits++;
+      });
+      none.textContent = '';
+      if (words.length && !hits) {
+        // Nothing matches: say so plainly, turn it into a question to the shop, then show the whole shop again.
+        none.appendChild(el('p', 'nt', 'Pas de « ' + input.value.trim() + ' » ici pour le moment.'));
+        if (phone) {
+          var ask = el('a', 'ask', 'Demander « ' + input.value.trim() + ' » à ' + d.name);
+          ask.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent('Bonjour ' + d.name + ' 👋\nJ’ai vu votre boutique en ligne. Avez-vous « ' + input.value.trim() + ' » ? Merci !');
+          ask.target = '_blank'; ask.rel = 'noopener noreferrer';
+          none.appendChild(ask);
+        }
+        none.appendChild(el('p', 'all', 'Voici tout ce que nous avons'));
+        cards.forEach(function (c) { c.card.hidden = false; });
+      }
+      none.hidden = !none.firstChild;
+      // A shorter list must not leave her staring at empty space below where it used to end.
+      var top = bar.getBoundingClientRect().top + window.scrollY;
+      if (window.scrollY > top) window.scrollTo(0, top);
+      slim();
+    }
+    input.addEventListener('input', run);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+      if (e.key === 'Escape') { input.value = ''; run(); }
+    });
+    clear.addEventListener('click', function () { input.value = ''; run(); input.focus(); });
+
+    return {
+      attach: function (g, cs) {
+        grid = g; cards = cs;
+        none = el('div', 'none'); none.hidden = true; none.setAttribute('aria-live', 'polite');
+        grid.parentNode.insertBefore(none, grid);
+      },
+    };
+  }
+
   var WHOLE = { GNF: 1, XOF: 1, XAF: 1, JPY: 1, KRW: 1 };
   function money(cents, cur) {
     var v = cents / 100, whole = WHOLE[cur];
@@ -73,7 +149,9 @@
       joinLink(d.invite); return;
     }
 
+    var search = products.length >= SEARCH_FROM ? searchBar(d, products.length, phone) : null;
     var grid = el('div', 'grid'); app.appendChild(grid);
+    var cards = [];
     var order = {};
     var bar = el('div', 'bar'); var btn = el('a', 'btn dis', 'Choisissez vos produits'); bar.appendChild(btn);
     btn.target = '_blank'; btn.rel = 'noopener noreferrer';
@@ -147,7 +225,9 @@
         minus.addEventListener('click', function (e) { e.stopPropagation(); order[i] = Math.max(0, (order[i] || 0) - 1); buzz(); show(false); });
       }
       grid.appendChild(card);
+      cards.push({ card: card, key: fold(p.name) });
     });
+    if (search) search.attach(grid, cards);
     update();
     joinLink(d.invite);
   }
