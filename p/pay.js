@@ -67,28 +67,105 @@
   function advanceText(page, shop) {
     return 'Vous avez une avance de ' + money(page, page.advance_cents) + ' chez ' + shop + '. Elle sera déduite de votre prochain achat, ou rendue par la boutique.';
   }
-  function render(page, a) {
+  /* ── Le compte du client (refonte du 6 déc.) : une carte, l'historique, « Suivre dans Patron », et le paiement plus bas. ── */
+  var STORES = {
+    ios: 'https://apps.apple.com/app/patron/id6772757310',
+    android: 'https://play.google.com/store/apps/details?id=com.awall.patron&referrer=utm_source%3Dlien_compte'
+  };
+  /* La marque Patron dessinée en ligne : aucune image à télécharger. */
+  var MARK = '<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#5046E3"/><path d="M4.5 13.2h2.6c1.2 0 1.7.6 2.3 1.9.5 1.2 1.1 2.1 2 2.1 1 0 1.6-1 2.3-2.4l4.3-8.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  var MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  function ymd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }
+  /* « Aujourd'hui », « Hier », le jour de la semaine, puis « 12 nov. ». `today` vient du serveur (fuseau de la boutique). */
+  function dayLabel(d, today) {
+    var t = ymd(d), n = ymd(today);
+    if (!isFinite(t)) return '';
+    if (isFinite(n)) {
+      var diff = Math.round((n - t) / 86400000);
+      if (diff === 0) return 'Aujourd’hui';
+      if (diff === 1) return 'Hier';
+      if (diff > 1 && diff < 7) return DAYS[new Date(t).getUTCDay()];
+    }
+    var x = new Date(t), y = isFinite(n) ? new Date(n).getUTCFullYear() : x.getUTCFullYear();
+    return x.getUTCDate() + ' ' + MONTHS[x.getUTCMonth()] + (x.getUTCFullYear() !== y ? ' ' + x.getUTCFullYear() : '');
+  }
+  var KIND = {
+    credit: ['Achat', '+', 'buy'], paid: ['Paiement', '−', 'pay'],
+    refund: ['Remboursé', '+', 'buy'], returned: ['Rendu', '+', 'buy'], cancelled: ['Annulé', '+', 'buy']
+  };
+  /* Les lignes : `lines` (serveur récent, achats ET paiements) sinon l'ancien `last_lines` (achats seulement). */
+  function linesOf(page) {
+    if (Array.isArray(page.lines)) {
+      return page.lines.filter(function (l) { return l && KIND[l.kind]; }).map(function (l) {
+        return { kind: l.kind, cents: Math.abs(Math.trunc(Number(l.amount_cents) || 0)), day: l.day, at: l.at || '' };
+      });
+    }
+    return (page.last_lines || []).map(function (l) {
+      return { kind: 'credit', cents: Math.abs(Math.trunc(Number(l.amount_cents) || 0)), day: l.date, at: '' };
+    });
+  }
+  /* Taille du montant pour qu'il tienne sur UNE ligne dans la carte (jamais coupé). */
+  function amountSize(text) { var n = String(text).length; return n <= 9 ? 44 : n <= 12 ? 36 : n <= 15 ? 30 : 24; }
+  /* fresh = { ago: ms depuis la dernière réponse du serveur, offline: bool } */
+  function pill(fresh) {
+    if (!fresh || !fresh.offline) return '<span class="pill ok"><i></i>À jour</span>';
+    return '<span class="pill old"><i></i>Hors ligne · ' + agoLong(fresh.ago) + '</span>';
+  }
+  function agoLong(ms) {
+    var m = Math.max(0, Math.floor((Number(ms) || 0) / 60000));
+    if (m < 1) return 'à l’instant';
+    if (m < 60) return 'il y a ' + m + ' min';
+    var h = Math.floor(m / 60);
+    if (h < 24) return 'il y a ' + h + ' h';
+    return 'il y a ' + Math.floor(h / 24) + ' j';
+  }
+  function card(page, fresh) {
+    var shop = esc(page.shop_name), lab, cents;
+    if (page.state === 'clear' && page.advance_cents > 0) { lab = 'Votre avance'; cents = page.advance_cents; }
+    else if (page.state === 'clear') { lab = 'Tout est réglé'; cents = 0; }
+    else { lab = 'Vous devez'; cents = page.balance_cents; }
+    var amt = formatAmount(cents, page.decimals);
+    return '<div class="acct" id="acct"><div class="ch"><div class="av">' + esc(String(page.shop_name || '?').trim().charAt(0).toUpperCase() || '?') +
+      '</div><div class="sn"' + (String(page.shop_name || '').length > 22 ? ' style="font-size:13px"' : '') + '>' + shop + '</div>' + MARK + '</div><p class="lb">' + lab + '</p>' +
+      '<p class="am" style="font-size:' + amountSize(amt + ' ' + page.currency) + 'px">' + amt + '<small>' + esc(page.currency) + '</small></p>' + pill(fresh) + '</div>';
+  }
+  /* newAfter : date (ISO) de la dernière visite ; une ligne plus récente porte « Nouveau ». */
+  function rows(page, newAfter) {
+    var ls = linesOf(page).slice(0, 20);
+    if (!ls.length) return '';
+    return '<ul class="rows">' + ls.map(function (l) {
+      var k = KIND[l.kind], fresh = newAfter && l.at && l.at > newAfter;
+      return '<li><span class="ri ' + k[2] + '">' + (k[2] === 'pay' ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '+') +
+        '</span><span class="rn">' + k[0] + (fresh ? ' <em>Nouveau</em>' : '') + '<small>' + esc(dayLabel(l.day, page.today)) + '</small></span>' +
+        '<span class="ra ' + k[2] + '">' + (k[1] === '−' ? '−' : '') + formatAmount(l.cents, page.decimals) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function follow(os) {
+    return '<a class="btn ink" id="follow" href="' + (os === 'ios' ? STORES.ios : STORES.android) + '" rel="noopener">' + MARK + 'Suivre dans Patron</a>';
+  }
+  /* o = { os: 'ios'|'android', fresh: {ago, offline}, newAfter: ISO } */
+  function render(page, a, o) {
+    o = o || {};
     if (!page || (page.state !== 'owing' && page.state !== 'clear')) return inactive();
-    var name = esc(page.first_name), shop = esc(page.shop_name);
+    var shop = esc(page.shop_name);
+    var top = card(page, o.fresh) + recentLine(page);
     if (page.state === 'clear') {
-      var msg = page.advance_cents > 0 ? advanceText(page, shop) : 'Tout est réglé. Merci pour votre confiance.';
-      return '<div class="card"><h1>' + shop + '</h1><p class="sub">Bonjour ' + name + '</p>' + recentLine(page) +
-        '<p class="big" style="font-size:22px">' + msg + '</p></div>';
+      var msg = page.advance_cents > 0 ? advanceText(page, shop) : 'Merci pour votre confiance.';
+      return top + '<p class="msg">' + msg + '</p>' + rows(page, o.newAfter) + follow(o.os);
     }
     var ask = requestedCents(page, a);
-    var lines = (page.last_lines || []).map(function (l) {
-      return '<li><span>' + esc(l.date) + (l.item ? ' · ' + esc(l.item) : '') + '</span><span>' + money(page, l.amount_cents) + '</span></li>';
-    }).join('');
     var target = ask || page.balance_cents;
     var repeat = looksLikeRepeat(page, target);
-    return '<div class="card"><h1>' + shop + '</h1><p class="sub">Bonjour ' + name + '</p>' + recentLine(page) +
-      '<p class="lab">Il vous reste à régler</p><p class="big">' + formatAmount(page.balance_cents, page.decimals) + ' <small>' + esc(page.currency) + '</small></p>' +
-      (ask ? '<p class="ask">' + shop + ' vous propose de régler ' + money(page, ask) + ' aujourd’hui. <a href="">Tout régler</a></p>' : '') +
-      (lines ? '<ul>' + lines + '</ul>' : '') + methods() +
-      '<label class="lab" for="pn">Votre numéro Orange Money ou MTN MoMo</label><input id="pn" type="tel" inputmode="tel" autocomplete="tel" placeholder="6XX XX XX XX" maxlength="20" style="width:100%;box-sizing:border-box;font-size:18px;padding:12px;margin:4px 0 6px;border:1px solid #cfcade;border-radius:10px"><p class="note" id="pnerr" style="color:#92400e;min-height:18px"></p>' +
+    /* Hors ligne : pas de paiement (il ne pourrait pas partir). */
+    var payBlock = o.fresh && o.fresh.offline ? '' :
+      '<details class="payd" id="payd"' + (ask ? ' open' : '') + '><summary>Payer par mobile money</summary>' +
+      (ask ? '<p class="ask">' + shop + ' vous propose de régler ' + money(page, ask) + ' aujourd’hui. <a href="">Tout régler</a></p>' : '') + methods() +
+      '<label class="lab" for="pn">Votre numéro Orange Money ou MTN MoMo</label><input id="pn" type="tel" inputmode="tel" autocomplete="tel" placeholder="6XX XX XX XX" maxlength="20"><p class="note" id="pnerr"></p>' +
       '<button class="btn" id="pay" data-cents="' + Math.trunc(Number(target) || 0) + '"' + (repeat ? ' data-repeat="1"' : '') + '>' +
       (repeat ? 'Payer encore ' : 'Payer ') + money(page, target) + '</button>' +
-      (repeat ? '<p class="note">Vous venez déjà de payer ce montant. Si c’est voulu, touchez encore pour confirmer.</p>' : '') + '</div>';
+      (repeat ? '<p class="note">Vous venez déjà de payer ce montant. Si c’est voulu, touchez encore pour confirmer.</p>' : '') + '</details>';
+    return top + rows(page, o.newAfter) + follow(o.os) + payBlock;
   }
   /* ── Les états d'une tentative de paiement (migration_v276). Seul « confirmed » a bougé de l'argent. ── */
   var REASONS = {
@@ -225,8 +302,39 @@
     return { html: renderAttempt(page, res, { again: homeHref(t) }) };
   }
   var last = null;
+  /* Rafraîchir sans rien casser : jamais pendant un paiement (bloc ouvert ou numéro tapé) ; sinon la carte se remet
+     à jour, les nouvelles lignes portent « Nouveau ». Retourne le HTML à mettre, ou null (rien à changer). */
+  async function refreshOnce(fetchFn, storage, env, busy) {
+    if (!last || !last.t || last.r) return null;
+    env = env || {};
+    var now = env.now || Date.now(), page = null;
+    try { var res = await request(fetchFn, last.t); if (res && res.status !== 429 && res.status < 500) page = await res.json(); } catch (e) { page = null; }
+    if (!page || (page.state !== 'owing' && page.state !== 'clear')) {
+      if (page && page.state === 'inactive') { last = null; return inactive(); }
+      last.offline = true;
+      return busy ? null : render(last.page, env.a, { os: env.os, fresh: { offline: true, ago: now - last.okAt } });
+    }
+    var before = last.page, changed = JSON.stringify(before) !== JSON.stringify(page), was = last.offline;
+    last.page = page; last.okAt = now; last.offline = false;
+    writeCache(storage, last.t, page, now);
+    if (busy || (!changed && !was)) return null;
+    return render(page, env.a, { os: env.os, fresh: { offline: false }, newAfter: changed ? newestAt(before) : '' });
+  }
   /* search = location.search, hash = location.hash. Retourne le HTML à afficher ; ne lance jamais d'exception. */
-  async function loadAndRender(fetchFn, search, hash, storage) {
+  /* Le dernier compte vu sur CE téléphone (un seul) : montré hors ligne, et sert à marquer « Nouveau ». */
+  var CACHE = 'patron_acct';
+  function newestAt(page) { return linesOf(page || {}).reduce(function (m, l) { return l.at > m ? l.at : m; }, ''); }
+  function readCache(storage, t) {
+    try { var c = JSON.parse((storage && storage.getItem(CACHE)) || 'null'); return c && c.t === t && c.page && Number(c.at) > 0 ? c : null; } catch (e) { return null; }
+  }
+  function writeCache(storage, t, page, now) {
+    try { if (storage) storage.setItem(CACHE, JSON.stringify({ t: t, page: page, at: now })); } catch (e) { /* navigation privée : tant pis */ }
+  }
+  function osOf(ua) { return /iPhone|iPad|iPod/i.test(String(ua || '')) ? 'ios' : 'android'; }
+  /* env = { os, now } (tests) */
+  async function loadAndRender(fetchFn, search, hash, storage, env) {
+    env = env || {};
+    var now = env.now || Date.now();
     var q = new URLSearchParams(search || '');
     var d = q.get('demo') ? demo(q.get('demo'), q.get('reason')) : null;
     if (d) return d;
@@ -240,20 +348,28 @@
       var early = root.__pay && root.__pay.t === t ? root.__pay.p : null;
       res = early ? await early : null;
       if (!res) res = await request(fetchFn, t);   // pas de demande anticipée, ou elle a échoué : une seule reprise
-    } catch (e) { return unavailable(); }
-    if (!res || res.status === 429 || res.status >= 500) return unavailable();
-    var page;
-    try { page = await res.json(); } catch (e) { return unavailable(); }
-    last = { page: page, t: t, r: '', done: true };
+    } catch (e) { res = null; }
+    var page = null;
+    if (res && res.status !== 429 && res.status < 500) { try { page = await res.json(); } catch (e) { page = null; } }
+    if (!page) {
+      /* Pas de réponse : le dernier compte vu ici, marqué « Hors ligne · il y a … », sans paiement. */
+      var c0 = r ? null : readCache(storage, t);
+      if (!c0) return unavailable();
+      last = { page: c0.page, t: t, r: '', done: true, okAt: c0.at, offline: true };
+      return render(c0.page, q.get('a'), { os: env.os, fresh: { offline: true, ago: now - c0.at } });
+    }
+    var prev = readCache(storage, t);
+    last = { page: page, t: t, r: '', done: true, okAt: now, offline: false };
+    if (page.state === 'owing' || page.state === 'clear') writeCache(storage, t, page, now);
     if (r && page && (page.state === 'owing' || page.state === 'clear')) {
       var c = await checkOnce(fetchFn, page, t, r, 0);
       last.r = r; last.done = c.done;
       return c.html;
     }
-    return render(page, q.get('a'));
+    return render(page, q.get('a'), { os: env.os, fresh: { offline: false }, newAfter: prev ? newestAt(prev.page) : '' });
   }
 
-  var api = { cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
+  var api = { dayLabel: dayLabel, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
     lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.PatronPay = api;
@@ -273,9 +389,24 @@
       });
     }, 3000);
   }
-  loadAndRender(fetchFn, root.location.search, root.location.hash, storage).then(function (h) {
+  var env = { os: osOf(root.navigator && root.navigator.userAgent), a: new URLSearchParams(root.location.search).get('a') };
+  function busy() {
+    var d = root.document.getElementById('payd'), pn = root.document.getElementById('pn');
+    return !!((d && d.open) || (pn && pn.value));
+  }
+  var timer = null;
+  function tick() {
+    if (root.document.visibilityState === 'hidden' || !last || last.r) return;
+    refreshOnce(fetchFn, storage, env, busy()).then(function (h) { if (h) app.innerHTML = h; });
+  }
+  loadAndRender(fetchFn, root.location.search, root.location.hash, storage, env).then(function (h) {
     app.innerHTML = h;
-    if (last && last.r && !last.done) poll();
+    if (last && last.r && !last.done) { poll(); return; }
+    /* Le compte reste vrai tant que la page est ouverte : toutes les 60 s, et dès qu'on revient sur la page. */
+    if (last && !last.r) {
+      timer = setInterval(tick, 60000);
+      root.document.addEventListener('visibilitychange', function () { if (root.document.visibilityState === 'visible') tick(); });
+    }
   });
   app.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('#pay') : null;

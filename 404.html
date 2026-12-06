@@ -27,7 +27,10 @@
         (function () {
             var path = (window.location.pathname || '').replace(/\/+$/, '');
             var m = path.match(/^\/invite\/([0-9a-fA-F-]{36})$/);
-            if (m) {
+            // Un lien de compte vers une boutique sans page d'aperçu (/p/s/<id>/) : la page normale, jeton (#) gardé.
+            if (/^\/p\//.test(path)) {
+                window.location.replace('/p/' + window.location.search + window.location.hash);
+            } else if (m) {
                 window.location.replace('/invite?i=' + encodeURIComponent(m[1].toLowerCase()));
             } else {
                 window.location.replace('/invite');
