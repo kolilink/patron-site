@@ -144,28 +144,17 @@
   function follow(os) {
     return '<a class="btn ink" id="follow" href="' + (os === 'ios' ? STORES.ios : STORES.android) + '" rel="noopener">' + MARK + 'Suivre dans Patron</a>';
   }
-  /* o = { os: 'ios'|'android', fresh: {ago, offline}, newAfter: ISO } */
+  /* La page du client = la carte du compte, rien d'autre (Seb, 6 déc. : pas de bouton payer, pas d'historique).
+     o = { os: 'ios'|'android', fresh: {ago, offline} } */
   function render(page, a, o) {
     o = o || {};
     if (!page || (page.state !== 'owing' && page.state !== 'clear')) return inactive();
-    var shop = esc(page.shop_name);
-    var top = card(page, o.fresh) + recentLine(page);
+    var top = card(page, o.fresh);
     if (page.state === 'clear') {
-      var msg = page.advance_cents > 0 ? advanceText(page, shop) : 'Merci pour votre confiance.';
-      return top + '<p class="msg">' + msg + '</p>' + rows(page, o.newAfter) + follow(o.os);
+      var msg = page.advance_cents > 0 ? advanceText(page, esc(page.shop_name)) : 'Merci pour votre confiance.';
+      return top + '<p class="msg">' + msg + '</p>' + follow(o.os);
     }
-    var ask = requestedCents(page, a);
-    var target = ask || page.balance_cents;
-    var repeat = looksLikeRepeat(page, target);
-    /* Hors ligne : pas de paiement (il ne pourrait pas partir). */
-    var payBlock = o.fresh && o.fresh.offline ? '' :
-      '<details class="payd" id="payd"' + (ask ? ' open' : '') + '><summary>Payer par mobile money</summary>' +
-      (ask ? '<p class="ask">' + shop + ' vous propose de régler ' + money(page, ask) + ' aujourd’hui. <a href="">Tout régler</a></p>' : '') + methods() +
-      '<label class="lab" for="pn">Votre numéro Orange Money ou MTN MoMo</label><input id="pn" type="tel" inputmode="tel" autocomplete="tel" placeholder="6XX XX XX XX" maxlength="20"><p class="note" id="pnerr"></p>' +
-      '<button class="btn" id="pay" data-cents="' + Math.trunc(Number(target) || 0) + '"' + (repeat ? ' data-repeat="1"' : '') + '>' +
-      (repeat ? 'Payer encore ' : 'Payer ') + money(page, target) + '</button>' +
-      (repeat ? '<p class="note">Vous venez déjà de payer ce montant. Si c’est voulu, touchez encore pour confirmer.</p>' : '') + '</details>';
-    return top + rows(page, o.newAfter) + follow(o.os) + payBlock;
+    return top + follow(o.os);
   }
   /* ── Les états d'une tentative de paiement (migration_v276). Seul « confirmed » a bougé de l'argent. ── */
   var REASONS = {

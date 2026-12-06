@@ -30,10 +30,8 @@ check('?a= absurde ignoré', ['', '-5', '1e3', '40000.5', 'abc', '0', "1'or'1"].
 // ── page
 const out = P.render(owing, '40000');
 check('carte : boutique, « Vous devez », montant, « À jour »', out.includes('Boutique Mariama') && out.includes('Vous devez') && out.includes(`85${NB}000`) && out.includes('À jour'));
-check('montant demandé + « Tout payer »', out.includes(`vous propose de régler 40${NB}000 GNF`) && out.includes('Tout régler'));
-check('Payer montre le montant demandé, est actif et porte ce montant (centimes)', out.includes(`Payer 40${NB}000 GNF`) && out.includes('id="pay" data-cents="4000000"') && !out.includes('disabled'));
-check('les trois moyens', ['Orange Money', 'MTN MoMo', 'PayCard'].every((m) => out.includes(m)));
-check('ancien serveur (last_lines) : les achats s’affichent quand même', out.includes('Achat') && out.includes(`25${NB}000`));
+check('carte seule : aucun bouton Payer, aucun champ, aucun bloc de paiement, même avec ?a=', !out.includes('id="pay"') && !out.includes('<input') && !out.includes('payd') && !out.includes('Payer'));
+check('aucun historique sur la page, même si le serveur envoie des lignes', !out.includes('Achat') && !out.includes('<li>'));
 check('valeurs hostiles échappées', !P.render({ ...owing, shop_name: '<script>alert(1)</script>', first_name: '"><img src=x>' }).match(/<script>alert|<img src=x>/));
 const clear = P.render({ ...owing, state: 'clear', balance_cents: 0 });
 check('rien dû : « Tout est réglé », remerciement, pas de paiement', clear.includes('Tout est réglé') && clear.includes('Merci pour votre confiance.') && !clear.includes('<button') && !clear.includes('id="pay"'));
@@ -96,9 +94,8 @@ check('les phrases de la page ont un seul ton : aucun mot d’alerte (« erreur 
 
 // ── ce que la page dit d'un paiement déjà fait (v278) : plus de doublon par doute
 const recent = { ...owing, balance_cents: 4_500_000, recent_payment: { amount_cents: 4_000_000, minutes_ago: 3 }, advance_cents: 0 };
-check('paiement récent : « Vous avez payé 40 000 GNF il y a 3 min ✓ » en tête', P.render(recent).includes(`Vous avez payé 40${NB}000 GNF il y a 3 min ✓`));
+check('paiement récent : aucune ligne « Vous avez payé », aucun « Payer encore »', !P.render(recent).includes('Vous avez payé') && !P.render(recent, '40000').includes('Payer'));
 check('à l’instant si moins d’une minute', P.agoText(0) === 'à l’instant' && P.agoText(7) === 'il y a 7 min');
-check('même montant qu’il vient de payer : « Payer encore » + une phrase, jamais un refus', P.render(recent, '40000').includes('Payer encore') && P.render(recent, '40000').includes('touchez encore pour confirmer'));
 check('autre montant : bouton normal, pas d’avertissement', !P.render(recent).includes('Payer encore') && !P.render(recent, '10000').includes('touchez encore'));
 check('rien payé récemment : aucune ligne « Vous avez payé »', !P.render(owing).includes('Vous avez payé'));
 check('looksLikeRepeat tolère l’absence de donnée', P.looksLikeRepeat(null, 5) === false && P.looksLikeRepeat({}, 5) === false && P.looksLikeRepeat({ recent_payment: { amount_cents: '5' } }, 5) === true);
@@ -209,18 +206,16 @@ const live = { ...owing, today: '2026-12-06', last_lines: undefined, lines: [
   { kind: 'refund', amount_cents: -100, day: '2025-12-31', at: '2025-12-31T09:00:00Z' },
   { kind: 'hack', amount_cents: 1, day: '2026-12-06', at: '2026-12-06T11:00:00Z' }], balance_cents: 45_000_000 };
 const lv = P.render(live, null, { os: 'android' });
-check('lignes : achat « + », paiement « − » en vert, montants exacts', lv.includes(`100${NB}000`) && lv.includes(`−50${NB}000`) && lv.includes(`400${NB}000`) && lv.includes('class="ra pay"'));
+check('historique reçu (lines) : rien n’est affiché, la carte seule', !lv.includes('<li>') && !lv.includes('Remboursé') && !lv.includes('Paiement') && lv.includes(`450${NB}000`));
 check('genre de ligne inconnu : jamais affiché', P.linesOf(live).length === 4);
-check('remboursement : montant positif (jamais « −−»)', lv.includes('Remboursé') && !lv.includes('−−') && lv.includes(`>1${NB}<`) === false);
 check('jours : Aujourd’hui, Hier, jour de semaine, date', P.dayLabel('2026-12-06', '2026-12-06') === 'Aujourd’hui' && P.dayLabel('2026-12-05', '2026-12-06') === 'Hier'
   && P.dayLabel('2026-11-30', '2026-12-06') === 'Lundi' && P.dayLabel('2026-11-25', '2026-12-06') === '25 nov.' && P.dayLabel('2025-12-31', '2026-12-06') === '31 déc. 2025'
   && P.dayLabel('pas une date', '2026-12-06') === '' && P.dayLabel('2026-11-25', undefined) === '25 nov.');
-check('au plus 20 lignes', (P.render({ ...live, lines: Array.from({ length: 70 }, (_, i) => ({ kind: 'credit', amount_cents: 100, day: '2026-12-01', at: `2026-12-01T00:00:${String(i % 60).padStart(2, '0')}Z` })) }).match(/<li>/g) || []).length === 20);
 check('montant : la taille baisse avec la longueur (une seule ligne, jamais coupé)', P.amountSize('85 000 GNF') === 36 && P.amountSize('5 000 GNF') === 44 && P.amountSize('123 456 789 GNF') === 30 && P.amountSize('1 234 567 890,00 EUR') === 24);
 check('devise à 2 décimales dans la carte et les lignes', P.render({ ...live, currency: 'EUR', decimals: 2, balance_cents: 123_456 }).includes(`1${NB}234,56<small>EUR`));
 check('« Suivre dans Patron » : App Store sur iPhone, Play Store ailleurs', P.render(live, null, { os: 'ios' }).includes('apps.apple.com') && lv.includes('play.google.com') && P.osOf('Mozilla (iPhone; CPU iPhone OS 17)') === 'ios' && P.osOf('Android 13') === 'android');
-check('payer : plié par défaut, ouvert si la boutique propose un montant', lv.includes('<details class="payd" id="payd">') && P.render(live, '40000').includes('id="payd" open'));
-check('« Nouveau » seulement sur les lignes après la dernière visite', (P.render(live, null, { newAfter: '2026-12-01T00:00:00Z' }).match(/Nouveau/g) || []).length === 1 && !lv.includes('Nouveau'));
+check('aucun bloc « Payer par mobile money »', !lv.includes('payd') && !P.render(live, '40000').includes('payd'));
+check('jamais de « Nouveau » (pas de lignes)', !P.render(live, null, { newAfter: '2026-12-01T00:00:00Z' }).includes('Nouveau'));
 check('hors ligne : pastille « Hors ligne · il y a 2 h », aucun paiement', (() => { const h = P.render(live, null, { fresh: { offline: true, ago: 2 * 3600e3 + 5 } }); return h.includes('Hors ligne · il y a 2 h') && !h.includes('id="pay"'); })());
 check('il y a : min, h, j', P.agoLong(30e3) === 'à l’instant' && P.agoLong(5 * 60e3) === 'il y a 5 min' && P.agoLong(26 * 3600e3) === 'il y a 1 j' && P.agoLong('x') === 'à l’instant');
 check('avance : « Votre avance » + son montant, jamais « Vous devez »', (() => { const h = P.render({ ...live, state: 'clear', balance_cents: 0, advance_cents: 3_000_000 }); return h.includes('Votre avance') && h.includes(`30${NB}000`) && !h.includes('Vous devez'); })());
@@ -242,17 +237,12 @@ check('lien désactivé : rien n’est gardé ni montré hors ligne', await (asy
   await P.loadAndRender(ok200({ state: 'inactive' }), '', `#t=${TOKEN}`, st, { now: 1 });
   return st.getItem(P.CACHE) === null;
 })());
-check('nouvelle visite : les lignes arrivées depuis la dernière portent « Nouveau »', await (async () => {
-  const st = mem();
-  await P.loadAndRender(ok200({ ...live, lines: live.lines.slice(1) }), '', `#t=${TOKEN}`, st, { now: 1 });
-  return ((await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 2 })).match(/Nouveau/g) || []).length === 1;
-})());
-check('rafraîchir : nouvel achat → nouvelle carte + « Nouveau » ; rien de changé → rien à refaire', await (async () => {
+check('rafraîchir : nouvel achat → nouvelle carte ; rien de changé → rien à refaire', await (async () => {
   const st = mem();
   await P.loadAndRender(ok200({ ...live, lines: live.lines.slice(1), balance_cents: 35_000_000 }), '', `#t=${TOKEN}`, st, { now: 1 });
   const h = await P.refreshOnce(ok200(live), st, { now: 60_001 }, false);
   const same = await P.refreshOnce(ok200(live), st, { now: 120_001 }, false);
-  return h && h.includes(`450${NB}000`) && h.includes('Nouveau') && same === null;
+  return h && h.includes(`450${NB}000`) && same === null;
 })());
 check('rafraîchir pendant un paiement (bloc ouvert ou numéro tapé) : la page ne bouge pas', await (async () => {
   const st = mem();
