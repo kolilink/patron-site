@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Votre compte · Patron</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<!-- SÉCURITÉ : seul notre propre code s'exécute ici (le script en ligne est autorisé par son empreinte, vérifiée par scripts/check-payment-link.mjs). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Vjg1YS/SQqmE657B/66bZD4eWz59asR/g1LfDzTVhYA='; connect-src https://jnxpujsyvbenqgjbvifh.supabase.co; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<!-- Aperçu WhatsApp : générique (page statique, le robot de WhatsApp n'exécute pas de JavaScript). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Patron">
+<meta property="og:title" content="Votre compte chez Boutique Fanta">
+<meta property="og:description" content="Ce que vous devez, sans attendre de reçu.">
+<meta property="og:image" content="https://patron.kolilink.com/p/s/e9f40309/og.png?v=1">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://jnxpujsyvbenqgjbvifh.supabase.co" crossorigin>
+<script>
+/* VITESSE : on lance la demande des chiffres tout de suite, sans attendre que pay.js soit téléchargé.
+   pay.js reprend cette demande (window.__pay) au lieu d'en refaire une. Même règle de jeton que pay.js.
+   SÉCURITÉ : le jeton est lu après « # » (ou dans un ancien ?t=) et part dans le CORPS d'un POST, jamais dans une adresse. */
+(function () {
+  var h = new URLSearchParams(location.hash.replace(/^#/, '')), q = new URLSearchParams(location.search);
+  var t = h.get('t') || q.get('t') || '';
+  if (/^[A-Za-z0-9_-]{22}$/.test(t)) window.__pay = { t: t, p: fetch('https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-page', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t, referrerPolicy: 'no-referrer', cache: 'no-store' }).catch(function () { return null; }) };
+})();
+</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F6F4EF;color:#1C1B1F;font:16px/1.45 -apple-system,"SF Pro Text",Roboto,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:440px;margin:0 auto;padding:18px 16px 32px}
+.acct,.card{background:#FFFEFB;border:1px solid #E5E0D6;border-radius:18px;padding:18px;box-shadow:0 10px 28px -16px rgba(28,27,31,.25)}
+.ch{display:flex;align-items:center;gap:10px}.av{flex:none;width:34px;height:34px;border-radius:50%;background:#ECE9F8;color:#5046E3;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.sn{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mk{flex:none;width:22px;height:22px;display:block}
+.lb{margin:18px 0 0;font-size:13px;font-weight:500;color:#625D66}
+.am{margin:2px 0 0;font-weight:700;line-height:1.12;letter-spacing:-.5px;white-space:nowrap;font-variant-numeric:tabular-nums}.am small{font-size:18px;letter-spacing:0;margin-left:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;white-space:nowrap}.pill i{width:7px;height:7px;border-radius:50%}
+.pill.ok{background:#E6F0E8;color:#1F5E3A}.pill.ok i{background:#2E8B57}.pill.old{background:#F6EBD9;color:#8F5E1A}.pill.old i{background:#C48A2C}
+.msg{margin:16px 4px 0;color:#625D66;font-size:15px}
+.rows{list-style:none;margin:14px 0 0;padding:0}.rows li{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #EEEAE1}.rows li:last-child{border-bottom:0}
+.ri{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px}.ri svg{width:16px;height:16px}
+.ri.buy{background:#ECE9F8;color:#5046E3}.ri.pay{background:#E6F0E8;color:#1F5E3A}
+.rn{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap}.rn small{display:block;font-weight:400;font-size:13px;color:#625D66}.rn em{font-style:normal;font-size:11px;font-weight:700;color:#5046E3;background:#ECE9F8;border-radius:99px;padding:2px 7px;margin-left:4px;vertical-align:2px}
+.ra{font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}.ra.pay{color:#1F5E3A}
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:999px;min-height:52px;padding:0 18px;font:inherit;font-weight:600;font-size:16px;background:#5046E3;color:#fff;text-align:center;text-decoration:none;cursor:pointer}.btn[disabled]{background:#C9C5EC}
+.ink{background:#1C1B1F;margin-top:18px}
+.payd{margin-top:10px}.payd summary{list-style:none;cursor:pointer;text-align:center;color:#625D66;font-weight:500;font-size:15px;padding:12px}.payd summary::-webkit-details-marker{display:none}
+.payd[open] summary{color:#1C1B1F;font-weight:600}
+#pn{width:100%;font:inherit;font-size:18px;padding:12px;margin:4px 0 6px;border:1px solid #E5E0D6;border-radius:12px;background:#FFFEFB}#pnerr{color:#8F5E1A;min-height:18px}
+h1{font-size:15px;font-weight:600;margin:0 0 2px}.sub{color:#625D66;margin:0 0 18px}
+.lab{display:block;font-size:13px;font-weight:500;color:#625D66;margin:0}.big{font-size:40px;font-weight:700;line-height:1.1;margin:2px 0 14px;white-space:nowrap}.big small{font-size:18px}
+.ask{background:#F6EBD9;border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:14px}
+.m{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:4px 0 16px}
+.ok2{background:#E6F0E8;color:#1F5E3A;border-radius:12px;padding:10px 12px;margin:12px 0 0;font-size:14px;font-weight:600}.ok{font-size:20px;font-weight:700;color:#1F5E3A;margin:0 0 6px}.why{color:#625D66;margin:-8px 0 16px;font-size:14px}.demo{background:#F6EBD9;border-radius:8px;padding:6px 10px;margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-align:center}
+.note{color:#625D66;font-size:13px;margin:12px 0 0;text-align:center}.foot{text-align:center;color:#625D66;font-size:12px;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+<div id="app"><div class="acct"><p class="lb" style="margin:0">Chargement…</p></div></div>
+<noscript><div class="card"><p class="sub">Activez JavaScript pour voir votre compte.</p></div></noscript>
+<p class="foot">Pour vous seulement. Patron ne vous demandera jamais votre code secret.</p>
+</main>
+<script src="/p/pay.js?v=20261206"></script>
+</body>
+</html>

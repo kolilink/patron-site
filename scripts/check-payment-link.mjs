@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Garde de la page de paiement statique /p/?t=<jeton> : rendu, états, aperçu WhatsApp générique.
 // Zéro dépendance : node scripts/check-payment-link.mjs (exit 1 si échec).
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,14 +29,14 @@ check('?a= absurde ignoré', ['', '-5', '1e3', '40000.5', 'abc', '0', "1'or'1"].
 
 // ── page
 const out = P.render(owing, '40000');
-check('boutique, prénom, Reste', out.includes('Boutique Mariama') && out.includes('Bonjour Aminata') && out.includes(`85${NB}000`));
+check('carte : boutique, « Vous devez », montant, « À jour »', out.includes('Boutique Mariama') && out.includes('Vous devez') && out.includes(`85${NB}000`) && out.includes('À jour'));
 check('montant demandé + « Tout payer »', out.includes(`vous propose de régler 40${NB}000 GNF`) && out.includes('Tout régler'));
 check('Payer montre le montant demandé, est actif et porte ce montant (centimes)', out.includes(`Payer 40${NB}000 GNF`) && out.includes('id="pay" data-cents="4000000"') && !out.includes('disabled'));
 check('les trois moyens', ['Orange Money', 'MTN MoMo', 'PayCard'].every((m) => out.includes(m)));
-check('dernières lignes de crédit affichées', out.includes('Riz +2'));
+check('ancien serveur (last_lines) : les achats s’affichent quand même', out.includes('Achat') && out.includes(`25${NB}000`));
 check('valeurs hostiles échappées', !P.render({ ...owing, shop_name: '<script>alert(1)</script>', first_name: '"><img src=x>' }).match(/<script>alert|<img src=x>/));
 const clear = P.render({ ...owing, state: 'clear', balance_cents: 0 });
-check('rien dû : remerciement, pas de bouton', clear.includes('Tout est réglé. Merci pour votre confiance.') && !clear.includes('<button'));
+check('rien dû : « Tout est réglé », remerciement, pas de paiement', clear.includes('Tout est réglé') && clear.includes('Merci pour votre confiance.') && !clear.includes('<button') && !clear.includes('id="pay"'));
 const dead = P.render({ state: 'inactive' });
 check('inactif : une phrase générique, aucune donnée', dead.includes('n’est plus actif') && !dead.includes('Boutique'));
 
@@ -65,7 +65,7 @@ check('demande anticipée d\'un autre jeton ignorée', (await P.loadAndRender(as
 delete globalThis.__pay;
 
 // ── aperçu WhatsApp (page statique : générique, jamais de nom)
-check('og : titre, description, image', html.includes('og:title" content="Votre reste à régler"') && html.includes('En un instant') && html.includes('https://patron.kolilink.com/p/og.png'));
+check('og : titre, description, image', html.includes('og:title" content="Votre compte, toujours à jour"') && html.includes('sans attendre de reçu') && html.includes('https://patron.kolilink.com/p/og.png?v='));
 check('aucune donnée de client dans la page statique', !/Aminata|Mariama|Diallo/.test(html + js));
 check('noindex, pas de référent', html.includes('noindex') && html.includes('no-referrer'));
 check('ne demande jamais le code secret', html.includes('ne vous demandera jamais votre code secret'));
@@ -199,6 +199,93 @@ const hostileScreens = [P.render(hostile), P.render({ ...hostile, state: 'clear'
   ...['open', 'confirmed', 'failed', 'expired', 'busy', 'too_low'].map((st) => P.renderAttempt(hostile, { state: st, reason: evil, amount_cents: 1, balance_cents: 1, min_cents: 1, advance_cents: 1 }))];
 check('valeurs hostiles échappées sur TOUS les écrans (boutique, prénom, devise, article, date, raison, minutes)', hostileScreens.every((h) => !/<img|<script/i.test(h)));
 check('« il y a N min » : un texte hostile devient un nombre', P.agoText('<b>') === 'à l’instant' && P.agoText('7') === 'il y a 7 min' && P.agoText(-3) === 'à l’instant');
+
+
+// ── compte vivant (6 déc.) : historique, jours, fraîcheur, hors ligne, rafraîchissement
+const live = { ...owing, today: '2026-12-06', last_lines: undefined, lines: [
+  { kind: 'credit', amount_cents: 10_000_000, day: '2026-12-06', at: '2026-12-06T10:00:00Z' },
+  { kind: 'paid', amount_cents: 5_000_000, day: '2026-11-30', at: '2026-11-30T09:00:00Z' },
+  { kind: 'credit', amount_cents: 40_000_000, day: '2026-11-25', at: '2026-11-25T09:00:00Z' },
+  { kind: 'refund', amount_cents: -100, day: '2025-12-31', at: '2025-12-31T09:00:00Z' },
+  { kind: 'hack', amount_cents: 1, day: '2026-12-06', at: '2026-12-06T11:00:00Z' }], balance_cents: 45_000_000 };
+const lv = P.render(live, null, { os: 'android' });
+check('lignes : achat « + », paiement « − » en vert, montants exacts', lv.includes(`100${NB}000`) && lv.includes(`−50${NB}000`) && lv.includes(`400${NB}000`) && lv.includes('class="ra pay"'));
+check('genre de ligne inconnu : jamais affiché', P.linesOf(live).length === 4);
+check('remboursement : montant positif (jamais « −−»)', lv.includes('Remboursé') && !lv.includes('−−') && lv.includes(`>1${NB}<`) === false);
+check('jours : Aujourd’hui, Hier, jour de semaine, date', P.dayLabel('2026-12-06', '2026-12-06') === 'Aujourd’hui' && P.dayLabel('2026-12-05', '2026-12-06') === 'Hier'
+  && P.dayLabel('2026-11-30', '2026-12-06') === 'Lundi' && P.dayLabel('2026-11-25', '2026-12-06') === '25 nov.' && P.dayLabel('2025-12-31', '2026-12-06') === '31 déc. 2025'
+  && P.dayLabel('pas une date', '2026-12-06') === '' && P.dayLabel('2026-11-25', undefined) === '25 nov.');
+check('au plus 20 lignes', (P.render({ ...live, lines: Array.from({ length: 70 }, (_, i) => ({ kind: 'credit', amount_cents: 100, day: '2026-12-01', at: `2026-12-01T00:00:${String(i % 60).padStart(2, '0')}Z` })) }).match(/<li>/g) || []).length === 20);
+check('montant : la taille baisse avec la longueur (une seule ligne, jamais coupé)', P.amountSize('85 000 GNF') === 36 && P.amountSize('5 000 GNF') === 44 && P.amountSize('123 456 789 GNF') === 30 && P.amountSize('1 234 567 890,00 EUR') === 24);
+check('devise à 2 décimales dans la carte et les lignes', P.render({ ...live, currency: 'EUR', decimals: 2, balance_cents: 123_456 }).includes(`1${NB}234,56<small>EUR`));
+check('« Suivre dans Patron » : App Store sur iPhone, Play Store ailleurs', P.render(live, null, { os: 'ios' }).includes('apps.apple.com') && lv.includes('play.google.com') && P.osOf('Mozilla (iPhone; CPU iPhone OS 17)') === 'ios' && P.osOf('Android 13') === 'android');
+check('payer : plié par défaut, ouvert si la boutique propose un montant', lv.includes('<details class="payd" id="payd">') && P.render(live, '40000').includes('id="payd" open'));
+check('« Nouveau » seulement sur les lignes après la dernière visite', (P.render(live, null, { newAfter: '2026-12-01T00:00:00Z' }).match(/Nouveau/g) || []).length === 1 && !lv.includes('Nouveau'));
+check('hors ligne : pastille « Hors ligne · il y a 2 h », aucun paiement', (() => { const h = P.render(live, null, { fresh: { offline: true, ago: 2 * 3600e3 + 5 } }); return h.includes('Hors ligne · il y a 2 h') && !h.includes('id="pay"'); })());
+check('il y a : min, h, j', P.agoLong(30e3) === 'à l’instant' && P.agoLong(5 * 60e3) === 'il y a 5 min' && P.agoLong(26 * 3600e3) === 'il y a 1 j' && P.agoLong('x') === 'à l’instant');
+check('avance : « Votre avance » + son montant, jamais « Vous devez »', (() => { const h = P.render({ ...live, state: 'clear', balance_cents: 0, advance_cents: 3_000_000 }); return h.includes('Votre avance') && h.includes(`30${NB}000`) && !h.includes('Vous devez'); })());
+const mem = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
+const ok200 = (body) => async () => ({ status: 200, json: async () => body });
+check('page reçue : gardée sur le téléphone ; réseau coupé ensuite → le même compte « Hors ligne », sans paiement', await (async () => {
+  const st = mem();
+  await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { os: 'android', now: 1_000_000 });
+  const h = await P.loadAndRender(async () => { throw new Error('x'); }, '', `#t=${TOKEN}`, st, { os: 'android', now: 1_000_000 + 3 * 3600e3 });
+  return h.includes(`450${NB}000`) && h.includes('Hors ligne · il y a 3 h') && !h.includes('id="pay"');
+})());
+check('hors ligne : le compte d’un AUTRE lien n’est jamais montré', await (async () => {
+  const st = mem();
+  await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 1 });
+  return (await P.loadAndRender(async () => { throw new Error('x'); }, '', `#t=${'Z'.repeat(22)}`, st, { now: 2 })).includes('Pas de connexion');
+})());
+check('lien désactivé : rien n’est gardé ni montré hors ligne', await (async () => {
+  const st = mem();
+  await P.loadAndRender(ok200({ state: 'inactive' }), '', `#t=${TOKEN}`, st, { now: 1 });
+  return st.getItem(P.CACHE) === null;
+})());
+check('nouvelle visite : les lignes arrivées depuis la dernière portent « Nouveau »', await (async () => {
+  const st = mem();
+  await P.loadAndRender(ok200({ ...live, lines: live.lines.slice(1) }), '', `#t=${TOKEN}`, st, { now: 1 });
+  return ((await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 2 })).match(/Nouveau/g) || []).length === 1;
+})());
+check('rafraîchir : nouvel achat → nouvelle carte + « Nouveau » ; rien de changé → rien à refaire', await (async () => {
+  const st = mem();
+  await P.loadAndRender(ok200({ ...live, lines: live.lines.slice(1), balance_cents: 35_000_000 }), '', `#t=${TOKEN}`, st, { now: 1 });
+  const h = await P.refreshOnce(ok200(live), st, { now: 60_001 }, false);
+  const same = await P.refreshOnce(ok200(live), st, { now: 120_001 }, false);
+  return h && h.includes(`450${NB}000`) && h.includes('Nouveau') && same === null;
+})());
+check('rafraîchir pendant un paiement (bloc ouvert ou numéro tapé) : la page ne bouge pas', await (async () => {
+  const st = mem();
+  await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 1 });
+  return (await P.refreshOnce(ok200({ ...live, balance_cents: 1 }), st, { now: 2 }, true)) === null && (await P.refreshOnce(async () => { throw new Error('x'); }, st, { now: 3 }, true)) === null;
+})());
+check('rafraîchir sans réseau : « Hors ligne · il y a … » depuis la dernière bonne réponse ; réseau revenu → « À jour »', await (async () => {
+  const st = mem();
+  await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 1 });
+  const off = await P.refreshOnce(async () => { throw new Error('x'); }, st, { now: 1 + 10 * 60e3 }, false);
+  const back = await P.refreshOnce(ok200(live), st, { now: 11 * 60e3 }, false);
+  return off.includes('Hors ligne · il y a 10 min') && back && back.includes('À jour') && !back.includes('Hors ligne');
+})());
+check('rafraîchir : lien coupé par la boutique entre-temps → « Lien inactif »', await (async () => {
+  const st = mem();
+  await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 0 });
+  return (await P.refreshOnce(ok200({ state: 'inactive' }), st, { now: 1 }, false)).includes('n’est plus actif');
+})());
+
+
+// ── pages d'aperçu par boutique (p/s/<id>/) : copie EXACTE de p/index.html, seuls le titre et l'image changent
+const shopDir = join(root, 'p/s');
+const shopIds = existsSync(shopDir) ? readdirSync(shopDir).filter((d) => !d.startsWith('.')) : [];
+for (const id of shopIds) {
+  const page = readFileSync(join(shopDir, id, 'index.html'), 'utf8');
+  const strip = (h) => h.replace(/<meta property="og:(title|image)" content="[^"]*">/g, '');
+  const img = readFileSync(join(shopDir, id, 'og.png'));
+  check(`aperçu boutique ${id} : même page que p/index.html (relancer scripts/make-shop-preview.py sinon)`, /^[0-9a-f]{8}$/.test(id) && strip(page) === strip(html)
+    && page.includes(`/p/s/${id}/og.png`) && /og:title" content="Votre compte chez [^"]+"/.test(page));
+  check(`aperçu boutique ${id} : vrai PNG 1200×630`, img[1] === 0x50 && img.readUInt32BE(16) === 1200 && img.readUInt32BE(20) === 630 && img.length < 300 * 1024);
+}
+const notFound = readFileSync(join(root, '404.html'), 'utf8');
+check('404 : un lien /p/… inconnu revient sur la page du compte en gardant le jeton (#)', notFound.includes("window.location.replace('/p/' + window.location.search + window.location.hash)"));
 
 if (failures) { console.error(`\n${failures} vérification(s) en échec`); process.exit(1); }
 console.log('\ntout est vert');
