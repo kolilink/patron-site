@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <!-- SÉCURITÉ : seul notre propre code s'exécute ici (le script en ligne est autorisé par son empreinte, vérifiée par scripts/check-payment-link.mjs). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Vjg1YS/SQqmE657B/66bZD4eWz59asR/g1LfDzTVhYA='; connect-src https://jnxpujsyvbenqgjbvifh.supabase.co; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-XaVlinsJQMvDj6mZUoSjJ7xKdd6B9YnwMzG0xA+byro='; connect-src https://jnxpujsyvbenqgjbvifh.supabase.co; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <!-- Aperçu WhatsApp : générique (page statique, le robot de WhatsApp n'exécute pas de JavaScript). -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Patron">
@@ -25,7 +25,10 @@
 (function () {
   var h = new URLSearchParams(location.hash.replace(/^#/, '')), q = new URLSearchParams(location.search);
   var t = h.get('t') || q.get('t') || '';
-  if (/^[A-Za-z0-9_-]{22}$/.test(t)) window.__pay = { t: t, p: fetch('https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-page', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t, referrerPolicy: 'no-referrer', cache: 'no-store' }).catch(function () { return null; }) };
+  /* v339 : la base directement ; si elle ne répond pas, l'ancienne fonction. */
+  var o = { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t, referrerPolicy: 'no-referrer', cache: 'no-store' };
+  var edge = function () { return fetch('https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-page', o); };
+  if (/^[A-Za-z0-9_-]{22}$/.test(t)) window.__pay = { t: t, p: fetch('https://jnxpujsyvbenqgjbvifh.supabase.co/rest/v1/rpc/payment_page?apikey=sb_publishable_z2cta2M53RtwpGoWUV6LMQ_LoUkSjaD', o).then(function (r) { return r.status === 200 || r.status === 429 ? r : edge(); }, edge).catch(function () { return null; }) };
 })();
 </script>
 <style>
@@ -87,6 +90,6 @@ h1{font-size:15px;font-weight:600;margin:0 0 2px}.sub{color:var(--soft);margin:0
 <div id="app"><p class="lbl" style="margin-top:0">Chargement…</p></div>
 <noscript><div class="card"><p class="sub">Activez JavaScript pour voir votre compte.</p></div></noscript>
 </main>
-<script src="/p/pay.js?v=20261207b"></script>
+<script src="/p/pay.js?v=20261207c"></script>
 </body>
 </html>
