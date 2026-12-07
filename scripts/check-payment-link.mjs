@@ -66,7 +66,9 @@ delete globalThis.__pay;
 check('og : titre, description, image', html.includes('og:title" content="Votre compte, toujours à jour"') && html.includes('sans attendre de reçu') && html.includes('https://patron.kolilink.com/p/og.png?v='));
 check('aucune donnée de client dans la page statique', !/Aminata|Mariama|Diallo/.test(html + js));
 check('noindex, pas de référent', html.includes('noindex') && html.includes('no-referrer'));
-check('ne demande jamais le code secret', html.includes('Patron ne demande jamais votre code secret.'));
+check('en bas : « Cette page est confidentielle, réservée à <prénom> » (prénom échappé), sans prénom la phrase reste juste', P.render(owing).includes('Cette page est confidentielle, réservée à Aminata.')
+  && P.render({ ...owing, first_name: '' }).includes('Cette page est confidentielle.') && P.render({ ...owing, first_name: '<b>' }).includes('réservée à &lt;b&gt;.'));
+check('la phrase confidentielle n’est jamais dans le HTML statique (le prénom n’arrive qu’avec le compte)', !html.includes('confidentielle') && !P.inactive().includes('réservée'));
 const fontFiles = readdirSync(join(root, 'p/fonts')).filter((f) => f.endsWith('.woff2'));
 const fontBytes = fontFiles.reduce((n, f) => n + readFileSync(join(root, 'p/fonts', f)).length, 0);
 check('léger : < 100 Ko, aucun script tiers ; la police vient de NOTRE site (3 fichiers, < 60 Ko en tout)', html.length + js.length < 100_000 && !/<script src="https?:/.test(html)
@@ -191,7 +193,6 @@ const onlyPhone = (h) => inputs(h).every((i) => /id="pn"/.test(i) && /type="tel"
 check('aucun champ de saisie sauf le numéro mobile (un seul, type=tel) ; jamais <textarea>/<form> ; jamais de champ code/PIN/mot de passe',
   screens.every((h) => onlyPhone(h) && inputs(h).length <= 1 && !/<textarea|<form/i.test(h)) && !/<textarea|<form/i.test(html) && inputs(html).length === 0);
 check('seul l’écran « montant à régler » demande le numéro ; aucun écran d’état (échec, confirmé, attente…) n’a de champ', screens.filter((h) => inputs(h).length).every((h) => h.includes('id="pay"')));
-check('« Patron ne demande jamais votre code secret. » toujours affiché', html.includes('Patron ne demande jamais votre code secret.'));
 // Chaque champ venant du serveur est échappé, sur chaque écran (une boutique ou un article piégé ne peut rien injecter).
 const evil = '"><img src=x onerror=alert(1)><script>alert(1)</script>';
 const hostile = { ...owing, shop_name: evil, first_name: evil, currency: evil, last_lines: [{ date: evil, item: evil, amount_cents: 1 }],
@@ -218,6 +219,10 @@ check('« Récent » : les 3 plus récentes seulement (achat, paiement « − »
   && recentPart.includes(`−${NB}50${NB}000`) && !recentPart.includes('Remboursé') && lv.includes('Tout voir'));
 check('sous le montant : le dernier paiement, dit comme un fait (« 50 000 payés le 30 nov. »)', lv.includes(`50${NB}000 payés le 30 nov.`) && !/Payé \d/.test(lv));
 check('« payés aujourd’hui » / « payés hier », jamais « le Aujourd’hui »', P.paidOn('2026-12-06', '2026-12-06') === 'aujourd’hui' && P.paidOn('2026-12-05', '2026-12-06') === 'hier' && P.paidOn('2026-12-02', '2026-12-06') === 'le 2 déc.');
+const one = P.render({ ...live, lines: [live.lines[0]] });
+check('une seule ligne : pas de « Tout voir » ni d’historique (Seb, 7 déc.)', one.includes('Récent') && !one.includes('Tout voir') && !one.includes('id="sheet"'));
+const two = P.render({ ...live, lines: live.lines.slice(0, 2) });
+check('deux lignes ou plus : « Tout voir » et l’historique', two.includes('Tout voir') && two.includes('id="sheet"'));
 check('aucun paiement encore : pas de phrase sous le montant', !P.render({ ...live, lines: [live.lines[0]] }).includes('payés'));
 const sh = lv.slice(lv.indexOf('id="sheet"'));
 check('historique : toutes les lignes connues (4), par mois, l’année quand ce n’est pas celle-ci, « Remboursé » compris', (sh.match(/class="row"/g) || []).length === 4
@@ -247,6 +252,17 @@ check('hors ligne : le compte d’un AUTRE lien n’est jamais montré', await (
   const st = mem();
   await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 1 });
   return (await P.loadAndRender(async () => { throw new Error('x'); }, '', `#t=${'Z'.repeat(22)}`, st, { now: 2 })).includes('Pas de connexion');
+})());
+check('déjà vu sur ce téléphone : le compte s’affiche AVANT la réponse, marqué « Mise à jour… » ; jamais un autre lien, ni au retour d’un paiement, ni sans compte gardé', await (async () => {
+  const st = mem();
+  if (P.cachedFirst('', `#t=${TOKEN}`, st) !== null) return false;
+  await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 1 });
+  const h = P.cachedFirst('', `#t=${TOKEN}`, st, { os: 'android' });
+  const fresh = await P.loadAndRender(ok200(live), '', `#t=${TOKEN}`, st, { now: 2 });
+  return h && h.includes(`450${NB}000`) && h.includes('Mise à jour…') && !fresh.includes('Mise à jour')
+    && P.cachedFirst('', `#t=${'Z'.repeat(22)}`, st) === null
+    && P.cachedFirst('?r=11111111-1111-4111-8111-111111111111', `#t=${TOKEN}`, st) === null
+    && P.cachedFirst('?demo=open', `#t=${TOKEN}`, st) === null;
 })());
 check('lien désactivé : rien n’est gardé ni montré hors ligne', await (async () => {
   const st = mem();
