@@ -51,6 +51,16 @@ for (const s of [429, 500, 503]) check(`serveur ${s} : « Pas de connexion » + 
 check('réseau coupé : « Pas de connexion », sans exception', (await P.loadAndRender(async () => { throw new Error('x'); }, `?t=${TOKEN}`)).includes('Pas de connexion'));
 check('réponse illisible : « Pas de connexion »', (await P.loadAndRender(async () => ({ status: 200, json: async () => { throw new Error('x'); } }), `?t=${TOKEN}`)).includes('Pas de connexion'));
 
+// ── vitesse (v339) : la base directement, l'ancienne fonction seulement si la base ne répond pas
+const tried = async (first) => { const urls = []; const f = async (u) => { urls.push(u); if (u === P.FN) return first(); return { status: 200, json: async () => owing }; };
+  const h = await P.loadAndRender(f, '', `#t=${TOKEN}`); return { h, urls }; };
+check('la page demande la base directement (clé publique dans l’adresse, jeton jamais dans l’adresse)', P.FN.includes('/rest/v1/rpc/payment_page?apikey=sb_publishable_') && !P.FN.includes(TOKEN) && P.FN_EDGE.endsWith('/functions/v1/payment-page'));
+check('base OK : une seule demande, pas d’ancienne fonction', await (async () => { const r = await tried(async () => ({ status: 200, json: async () => owing })); return r.h.includes('Boutique Mariama') && r.urls.join() === P.FN; })());
+check('base trop sollicitée (429) : pas de 2e demande, « Pas de connexion »', await (async () => { const r = await tried(async () => ({ status: 429, json: async () => ({}) })); return r.h.includes('Pas de connexion') && r.urls.join() === P.FN; })());
+for (const [label, first] of [['absente (404)', async () => ({ status: 404, json: async () => ({}) })], ['clé refusée (401)', async () => ({ status: 401, json: async () => ({}) })], ['réseau coupé', async () => { throw new Error('x'); }]]) {
+  check(`base ${label} : l’ancienne fonction prend le relais, la page s’affiche`, await (async () => { const r = await tried(first); return r.h.includes('Boutique Mariama') && r.urls.join() === `${P.FN},${P.FN_EDGE}`; })());
+}
+check('index.html : même porte directe et même relais que pay.js', html.includes(P.FN) && html.includes(P.FN_EDGE));
 // ── vitesse : la demande part dès le HTML, pay.js la reprend
 check('index.html lance la demande des chiffres avant pay.js, avec le même jeton et la même adresse', html.indexOf('window.__pay') > -1 && html.indexOf('window.__pay') < html.indexOf('<script src="/p/pay.js') && html.includes(P.FN) && html.includes('^[A-Za-z0-9_-]{22}$'));
 globalThis.__pay = { t: TOKEN, p: Promise.resolve({ status: 200, json: async () => owing }) };

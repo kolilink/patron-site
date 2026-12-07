@@ -6,7 +6,10 @@
  * prouve rien. Même code testé par scripts/check-payment-link.mjs. */
 (function (root) {
   'use strict';
-  var FN = 'https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-page';
+  /* VITESSE (v339) : la page demande la base directement (clé publique, le jeton reste dans le CORPS). Si cette porte
+     ne répond pas (absente, refusée, panne), on reprend l'ancienne fonction : la page marche dans tous les cas. */
+  var FN = 'https://jnxpujsyvbenqgjbvifh.supabase.co/rest/v1/rpc/payment_page?apikey=sb_publishable_z2cta2M53RtwpGoWUV6LMQ_LoUkSjaD';
+  var FN_EDGE = 'https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-page';
   var FN_PAY = 'https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-pay';
   var TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -305,7 +308,11 @@
   function post(fetchFn, url, body) {
     return fetchFn(url, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: body, referrerPolicy: 'no-referrer', cache: 'no-store' });
   }
-  function request(fetchFn, t) { return post(fetchFn, FN, t); }
+  function answered(r) { return !!r && (r.status === 200 || r.status === 429); }
+  function request(fetchFn, t) {
+    var edge = function () { return post(fetchFn, FN_EDGE, t); };
+    return post(fetchFn, FN, t).then(function (r) { return answered(r) ? r : edge(); }, edge);
+  }
   function startBody(t, cents, payer) { return JSON.stringify({ op: 'start', t: t, amount_cents: cents, payer: payer || '' }); }
   /* Numéro mobile guinéen : 9 chiffres commençant par 6 (avec ou sans +224). Djomy refuse un paiement sans le numéro du payeur. */
   function cleanPayer(raw) {
@@ -422,7 +429,7 @@
   }
 
   var api = { dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, cachedFirst: cachedFirst, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
-    lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN };
+    lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN, FN_EDGE: FN_EDGE };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.PatronPay = api;
   var app = root.document && root.document.getElementById('app');
