@@ -67,17 +67,20 @@
   function advanceText(page, shop) {
     return 'Vous avez une avance de ' + money(page, page.advance_cents) + ' chez ' + shop + '. Elle sera déduite de votre prochain achat, ou rendue par la boutique.';
   }
-  /* ── Le compte du client (refonte du 6 déc.) : une carte, l'historique, « Suivre dans Patron », et le paiement plus bas. ── */
+  /* ── Le compte du client (refonte du 7 déc., l'aperçu choisi par Seb) : ce qu'on doit, les 3 dernières lignes,
+     « Tout voir » ouvre tout l'historique par mois. Encre sur papier, une seule couleur : la marque Patron. ── */
   var STORES = {
     ios: 'https://apps.apple.com/app/patron/id6772757310',
     android: 'https://play.google.com/store/apps/details?id=com.awall.patron&referrer=utm_source%3Dlien_compte'
   };
   /* La marque Patron dessinée en ligne : aucune image à télécharger. */
   var MARK = '<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#5046E3"/><path d="M4.5 13.2h2.6c1.2 0 1.7.6 2.3 1.9.5 1.2 1.1 2.1 2 2.1 1 0 1.6-1 2.3-2.4l4.3-8.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
   var MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  var MONTHS_LONG = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+  var RECENT = 3;
   function ymd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }
-  /* « Aujourd'hui », « Hier », le jour de la semaine, puis « 12 nov. ». `today` vient du serveur (fuseau de la boutique). */
+  /* « Aujourd'hui », « Hier », puis « 12 nov. » (l'année seulement si ce n'est pas celle d'aujourd'hui).
+     `today` vient du serveur (le jour de la boutique). */
   function dayLabel(d, today) {
     var t = ymd(d), n = ymd(today);
     if (!isFinite(t)) return '';
@@ -85,33 +88,36 @@
       var diff = Math.round((n - t) / 86400000);
       if (diff === 0) return 'Aujourd’hui';
       if (diff === 1) return 'Hier';
-      if (diff > 1 && diff < 7) return DAYS[new Date(t).getUTCDay()];
     }
     var x = new Date(t), y = isFinite(n) ? new Date(n).getUTCFullYear() : x.getUTCFullYear();
     return x.getUTCDate() + ' ' + MONTHS[x.getUTCMonth()] + (x.getUTCFullYear() !== y ? ' ' + x.getUTCFullYear() : '');
   }
-  var KIND = {
-    credit: ['Achat', '+', 'buy'], paid: ['Paiement', '−', 'pay'],
-    refund: ['Remboursé', '+', 'buy'], returned: ['Rendu', '+', 'buy'], cancelled: ['Annulé', '+', 'buy']
-  };
-  /* Les lignes : `lines` (serveur récent, achats ET paiements) sinon l'ancien `last_lines` (achats seulement). */
+  /* « 80 000 payés le 2 déc. » / « … payés aujourd'hui » / « … payés hier ». */
+  function paidOn(d, today) {
+    var l = dayLabel(d, today);
+    if (l === 'Aujourd’hui') return 'aujourd’hui';
+    if (l === 'Hier') return 'hier';
+    return l ? 'le ' + l : '';
+  }
+  var KIND = { credit: 'Achat', paid: 'Paiement', refund: 'Remboursé', returned: 'Rendu', cancelled: 'Paiement annulé' };
+  function cents(v) { return Math.abs(Math.trunc(Number(v) || 0)); }
+  /* Les lignes : `lines` (serveur v337 : achats ET paiements, Reste après chaque ligne, articles) sinon l'ancien
+     `last_lines` (les 3 derniers achats seulement). Un genre inconnu n'est jamais montré. */
   function linesOf(page) {
     if (Array.isArray(page.lines)) {
       return page.lines.filter(function (l) { return l && KIND[l.kind]; }).map(function (l) {
-        return { kind: l.kind, cents: Math.abs(Math.trunc(Number(l.amount_cents) || 0)), day: l.day, at: l.at || '' };
+        return { kind: l.kind, cents: cents(l.amount_cents), day: l.day, at: l.at || '',
+          reste: l.reste_cents == null ? null : cents(l.reste_cents),
+          item: l.kind === 'credit' && l.item ? String(l.item) : '',
+          items: l.kind === 'credit' && Array.isArray(l.items) ? l.items.filter(function (i) { return i && i.name; }) : [] };
       });
     }
     return (page.last_lines || []).map(function (l) {
-      return { kind: 'credit', cents: Math.abs(Math.trunc(Number(l.amount_cents) || 0)), day: l.date, at: '' };
+      return { kind: 'credit', cents: cents(l.amount_cents), day: l.date, at: '', reste: null, item: l.item ? String(l.item) : '', items: [] };
     });
   }
-  /* Taille du montant pour qu'il tienne sur UNE ligne dans la carte (jamais coupé). */
-  function amountSize(text) { var n = String(text).length; return n <= 9 ? 44 : n <= 12 ? 36 : n <= 15 ? 30 : 24; }
-  /* fresh = { ago: ms depuis la dernière réponse du serveur, offline: bool } */
-  function pill(fresh) {
-    if (!fresh || !fresh.offline) return '<span class="pill ok"><i></i>À jour</span>';
-    return '<span class="pill old"><i></i>Hors ligne · ' + agoLong(fresh.ago) + '</span>';
-  }
+  /* Taille du montant pour qu'il tienne sur UNE ligne (jamais coupé) ; plafonnée à la largeur de l'écran. */
+  function amountSize(text) { var n = String(text).length; return n <= 7 ? 64 : n <= 9 ? 56 : n <= 11 ? 46 : n <= 14 ? 38 : 30; }
   function agoLong(ms) {
     var m = Math.max(0, Math.floor((Number(ms) || 0) / 60000));
     if (m < 1) return 'à l’instant';
@@ -120,41 +126,80 @@
     if (h < 24) return 'il y a ' + h + ' h';
     return 'il y a ' + Math.floor(h / 24) + ' j';
   }
-  function card(page, fresh) {
-    var shop = esc(page.shop_name), lab, cents;
-    if (page.state === 'clear' && page.advance_cents > 0) { lab = 'Votre avance'; cents = page.advance_cents; }
-    else if (page.state === 'clear') { lab = 'Tout est réglé'; cents = 0; }
-    else { lab = 'Vous devez'; cents = page.balance_cents; }
-    var amt = formatAmount(cents, page.decimals);
-    return '<div class="acct" id="acct"><div class="ch"><div class="av">' + esc(String(page.shop_name || '?').trim().charAt(0).toUpperCase() || '?') +
-      '</div><div class="sn"' + (String(page.shop_name || '').length > 22 ? ' style="font-size:13px"' : '') + '>' + shop + '</div>' + MARK + '</div><p class="lb">' + lab + '</p>' +
-      '<p class="am" style="font-size:' + amountSize(amt + ' ' + page.currency) + 'px">' + amt + '<small>' + esc(page.currency) + '</small></p>' + pill(fresh) + '</div>';
+  /* Quantité : « 2 », « 0,5 » (jamais « 2.00 »). */
+  function qtyText(q) {
+    var n = Number(q);
+    if (!isFinite(n) || n <= 0) return '';
+    return String(Math.round(n * 1000) / 1000).replace('.', ',');
   }
-  /* newAfter : date (ISO) de la dernière visite ; une ligne plus récente porte « Nouveau ». */
-  function rows(page, newAfter) {
-    var ls = linesOf(page).slice(0, 20);
-    if (!ls.length) return '';
-    return '<ul class="rows">' + ls.map(function (l) {
-      var k = KIND[l.kind], fresh = newAfter && l.at && l.at > newAfter;
-      return '<li><span class="ri ' + k[2] + '">' + (k[2] === 'pay' ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '+') +
-        '</span><span class="rn">' + k[0] + (fresh ? ' <em>Nouveau</em>' : '') + '<small>' + esc(dayLabel(l.day, page.today)) + '</small></span>' +
-        '<span class="ra ' + k[2] + '">' + (k[1] === '−' ? '−' : '') + formatAmount(l.cents, page.decimals) + '</span></li>';
-    }).join('') + '</ul>';
+  function title(l) { return l.kind === 'credit' ? (l.item || KIND.credit) : KIND[l.kind]; }
+  /* Une ligne : ce que c'est, le jour ; à droite le montant (« − » pour un paiement), et « Reste … » dans l'historique.
+     Un achat avec ses articles s'ouvre d'un toucher. */
+  function row(page, l, withReste) {
+    var sign = l.kind === 'paid' ? '−' + NB : '';
+    var body = '<span class="mid"><b>' + esc(title(l)) + '</b><small>' + esc(dayLabel(l.day, page.today)) + '</small></span>' +
+      '<span class="num">' + sign + formatAmount(l.cents, page.decimals) +
+      (withReste && l.reste != null ? '<small>Reste ' + formatAmount(l.reste, page.decimals) + '</small>' : '') + '</span>';
+    if (!l.items.length) return '<div class="row">' + body + '</div>';
+    var items = l.items.map(function (i) {
+      var q = qtyText(i.qty);
+      return '<div><span>' + (q ? q + ' × ' : '') + esc(i.name) + '</span><span>' + formatAmount(cents(i.amount_cents), page.decimals) + '</span></div>';
+    }).join('');
+    return '<button type="button" class="row" aria-expanded="false">' + body + '</button><div class="items">' + items + '</div>';
+  }
+  function lastPaid(ls) { for (var i = 0; i < ls.length; i++) if (ls[i].kind === 'paid') return ls[i]; return null; }
+  /* Le haut de la page : la boutique, ce qu'on doit (ou « Tout est payé » / l'avance), et une phrase dessous. */
+  function card(page, ls, fresh) {
+    var lab, amt, sub = '';
+    if (page.state === 'clear' && page.advance_cents > 0) {
+      lab = 'Votre avance'; amt = page.advance_cents; sub = 'Elle sera déduite de votre prochain achat, ou rendue par la boutique.';
+    } else if (page.state === 'clear') {
+      lab = 'Tout est payé'; amt = 0; sub = 'Merci.';
+    } else {
+      lab = 'Vous devez'; amt = page.balance_cents;
+      var p = lastPaid(ls), on = p ? paidOn(p.day, page.today) : '';
+      if (on) sub = formatAmount(p.cents, page.decimals) + ' payés ' + on;
+    }
+    var a = formatAmount(amt, page.decimals), px = amountSize(a + ' ' + page.currency);
+    return '<div class="shop">' + MARK + '<span>' + esc(page.shop_name) + '</span></div>' +
+      '<p class="lbl">' + lab + '</p>' +
+      '<p class="amt"><strong style="font-size:min(' + px + 'px,' + (px / 3.6).toFixed(1) + 'vw)">' + a + '</strong><span>' + esc(page.currency) + '</span></p>' +
+      (sub ? '<p class="last">' + sub + '</p>' : '') +
+      (fresh && fresh.offline ? '<p class="last off">Hors ligne · ' + agoLong(fresh.ago) + '</p>' : '');
+  }
+  /* L'historique : Pris / Payé / Reste (seulement s'ils tombent juste), puis chaque mois, chaque ligne avec son Reste. */
+  function sheet(page, ls) {
+    var owed = Math.max(0, Number(page.balance_cents) || 0) - Math.max(0, Number(page.advance_cents) || 0);
+    var took = Number(page.took_cents), gave = Number(page.paid_cents);
+    var reste = formatAmount(page.state === 'clear' ? 0 : page.balance_cents, page.decimals);
+    var sum = isFinite(took) && isFinite(gave) && page.took_cents != null && page.paid_cents != null && took - gave === owed
+      ? [['Pris', formatAmount(took, page.decimals)], ['Payé', formatAmount(Math.max(0, gave), page.decimals)], ['Reste', reste]]
+      : [['Reste', reste]];
+    var html = '', cur = '', y0 = isFinite(ymd(page.today)) ? new Date(ymd(page.today)).getUTCFullYear() : null;
+    ls.forEach(function (l) {
+      var t = ymd(l.day), k = '';
+      if (isFinite(t)) { var d = new Date(t); k = MONTHS_LONG[d.getUTCMonth()] + (y0 !== null && d.getUTCFullYear() !== y0 ? ' ' + d.getUTCFullYear() : ''); }
+      if (k !== cur || !html) { html += (html ? '</div>' : '') + (k ? '<p class="month">' + k + '</p>' : '') + '<div class="list">'; cur = k; }
+      html += row(page, l, true);
+    });
+    if (html) html += '</div>';
+    if (page.older) html += '<p class="note">Pour les plus anciennes, demandez à la boutique.</p>';
+    return '<div class="scrim" id="scrim"></div><section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" inert>' +
+      '<div class="grip"></div><div class="sh"><b id="shT">Historique</b><button type="button" class="x" id="close">Fermer</button></div>' +
+      '<div class="sum">' + sum.map(function (s) { return '<div><small>' + s[0] + '</small><span>' + s[1] + '</span></div>'; }).join('') + '</div>' +
+      '<div class="scroll" id="hist">' + html + '</div></section>';
   }
   function follow(os) {
-    return '<a class="btn ink" id="follow" href="' + (os === 'ios' ? STORES.ios : STORES.android) + '" rel="noopener">' + MARK + 'Suivre dans Patron</a>';
+    return '<a class="cta" id="follow" href="' + (os === 'ios' ? STORES.ios : STORES.android) + '" rel="noopener">Suivre dans Patron</a>';
   }
-  /* La page du client = la carte du compte, rien d'autre (Seb, 6 déc. : pas de bouton payer, pas d'historique).
-     o = { os: 'ios'|'android', fresh: {ago, offline} } */
+  /* La page du client. Pas de bouton payer (Seb, 6 déc.). o = { os: 'ios'|'android', fresh: {ago, offline} } */
   function render(page, a, o) {
     o = o || {};
     if (!page || (page.state !== 'owing' && page.state !== 'clear')) return inactive();
-    var top = card(page, o.fresh);
-    if (page.state === 'clear') {
-      var msg = page.advance_cents > 0 ? advanceText(page, esc(page.shop_name)) : 'Merci pour votre confiance.';
-      return top + '<p class="msg">' + msg + '</p>' + follow(o.os);
-    }
-    return top + follow(o.os);
+    var ls = linesOf(page), all = Array.isArray(page.lines) && ls.length > 0;
+    var recent = ls.length ? '<h2>Récent</h2><div class="list">' + ls.slice(0, RECENT).map(function (l) { return row(page, l, false); }).join('') +
+      (all ? '<button type="button" class="all" id="seeAll">Tout voir</button>' : '') + '</div>' : '';
+    return card(page, ls, o.fresh) + recent + follow(o.os) + (all ? sheet(page, ls) : '');
   }
   /* ── Les états d'une tentative de paiement (migration_v276). Seul « confirmed » a bougé de l'argent. ── */
   var REASONS = {
@@ -358,7 +403,7 @@
     return render(page, q.get('a'), { os: env.os, fresh: { offline: false }, newAfter: prev ? newestAt(prev.page) : '' });
   }
 
-  var api = { dayLabel: dayLabel, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
+  var api = { dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
     lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.PatronPay = api;
@@ -379,10 +424,58 @@
     }, 3000);
   }
   var env = { os: osOf(root.navigator && root.navigator.userAgent), a: new URLSearchParams(root.location.search).get('a') };
+  var doc = root.document, body = doc.body;
+  /* Pas de rafraîchissement pendant que la personne lit : historique ouvert ou un achat déplié. */
   function busy() {
-    var d = root.document.getElementById('payd'), pn = root.document.getElementById('pn');
-    return !!((d && d.open) || (pn && pn.value));
+    var d = doc.getElementById('payd'), pn = doc.getElementById('pn');
+    return !!((d && d.open) || (pn && pn.value) || body.classList.contains('sheetOn') || app.querySelector('.row.open'));
   }
+  /* L'historique glisse du bas. Le bouton Retour du téléphone le ferme (une entrée d'historique, jamais le « # » :
+     le jeton y vit). */
+  function openSheet() {
+    var sh = doc.getElementById('sheet');
+    if (!sh || body.classList.contains('sheetOn')) return;
+    sh.removeAttribute('inert');
+    body.classList.add('sheetOn');
+    try { root.history.pushState({ patronSheet: 1 }, ''); } catch (e) { /* tant pis : « Fermer » suffit */ }
+    var x = doc.getElementById('close'); if (x) x.focus();
+  }
+  function closeSheet(fromBack) {
+    var sh = doc.getElementById('sheet');
+    if (!body.classList.contains('sheetOn')) return;
+    body.classList.remove('sheetOn');
+    if (sh) { sh.setAttribute('inert', ''); sh.style.transform = ''; }
+    if (!fromBack && root.history.state && root.history.state.patronSheet) root.history.back();
+    var b = doc.getElementById('seeAll'); if (b) b.focus();
+  }
+  root.addEventListener('popstate', function () { closeSheet(true); });
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(false); });
+  app.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    if (t.closest('#seeAll')) { openSheet(); return; }
+    if (t.closest('#close') || t.closest('#scrim')) { closeSheet(false); return; }
+    var r = t.closest('button.row');
+    if (r) { var on = !r.classList.contains('open'); r.classList.toggle('open', on); r.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  });
+  /* Glisser vers le bas ferme l'historique (seulement quand la liste est déjà en haut). */
+  var y0 = null;
+  app.addEventListener('touchstart', function (e) {
+    var sh = e.target && e.target.closest && e.target.closest('#sheet'), h = doc.getElementById('hist');
+    y0 = sh && body.classList.contains('sheetOn') && (!h || h.scrollTop <= 0) ? e.touches[0].clientY : null;
+  }, { passive: true });
+  app.addEventListener('touchmove', function (e) {
+    if (y0 === null) return;
+    var dy = e.touches[0].clientY - y0, sh = doc.getElementById('sheet');
+    if (sh) sh.style.transform = dy > 0 ? 'translateY(' + dy + 'px)' : '';
+  }, { passive: true });
+  app.addEventListener('touchend', function (e) {
+    if (y0 === null) return;
+    var dy = e.changedTouches[0].clientY - y0, sh = doc.getElementById('sheet');
+    y0 = null;
+    if (sh) sh.style.transform = '';
+    if (dy > 110) closeSheet(false);
+  });
   var timer = null;
   function tick() {
     if (root.document.visibilityState === 'hidden' || !last || last.r) return;
