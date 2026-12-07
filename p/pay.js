@@ -165,7 +165,8 @@
       '<p class="lbl">' + lab + '</p>' +
       '<p class="amt"><strong style="font-size:min(' + px + 'px,' + (px / 3.6).toFixed(1) + 'vw)">' + a + '</strong><span>' + esc(page.currency) + '</span></p>' +
       (sub ? '<p class="last">' + sub + '</p>' : '') +
-      (fresh && fresh.offline ? '<p class="last off">Hors ligne · ' + agoLong(fresh.ago) + '</p>' : '');
+      (fresh && fresh.offline ? '<p class="last off">Hors ligne · ' + agoLong(fresh.ago) + '</p>' : '') +
+      (fresh && fresh.updating ? '<p class="last off">Mise à jour…</p>' : '');
   }
   /* L'historique : Pris / Payé / Reste (seulement s'ils tombent juste), puis chaque mois, chaque ligne avec son Reste. */
   function sheet(page, ls) {
@@ -192,14 +193,20 @@
   function follow(os) {
     return '<a class="cta" id="follow" href="' + (os === 'ios' ? STORES.ios : STORES.android) + '" rel="noopener">Suivre dans Patron</a>';
   }
-  /* La page du client. Pas de bouton payer (Seb, 6 déc.). o = { os: 'ios'|'android', fresh: {ago, offline} } */
+  /* En bas : la page est privée, elle n'est que pour ce client (Seb, 7 déc. : remplace « code secret »). */
+  function privacy(page) {
+    var n = String(page.first_name || '').trim();
+    return '<p class="note">Cette page est confidentielle' + (n ? ', réservée à ' + esc(n) : '') + '.</p>';
+  }
+  /* La page du client. Pas de bouton payer (Seb, 6 déc.). o = { os: 'ios'|'android', fresh: {ago, offline, updating} }
+     « Tout voir » seulement s'il y a plus d'une ligne (Seb, 7 déc.). */
   function render(page, a, o) {
     o = o || {};
     if (!page || (page.state !== 'owing' && page.state !== 'clear')) return inactive();
-    var ls = linesOf(page), all = Array.isArray(page.lines) && ls.length > 0;
+    var ls = linesOf(page), all = Array.isArray(page.lines) && ls.length > 1;
     var recent = ls.length ? '<h2>Récent</h2><div class="list">' + ls.slice(0, RECENT).map(function (l) { return row(page, l, false); }).join('') +
       (all ? '<button type="button" class="all" id="seeAll">Tout voir</button>' : '') + '</div>' : '';
-    return card(page, ls, o.fresh) + recent + follow(o.os) + (all ? sheet(page, ls) : '');
+    return card(page, ls, o.fresh) + recent + follow(o.os) + privacy(page) + (all ? sheet(page, ls) : '');
   }
   /* ── Les états d'une tentative de paiement (migration_v276). Seul « confirmed » a bougé de l'argent. ── */
   var REASONS = {
@@ -365,6 +372,17 @@
     try { if (storage) storage.setItem(CACHE, JSON.stringify({ t: t, page: page, at: now })); } catch (e) { /* navigation privée : tant pis */ }
   }
   function osOf(ua) { return /iPhone|iPad|iPod/i.test(String(ua || '')) ? 'ios' : 'android'; }
+  /* VITESSE : si CE téléphone a déjà vu CE compte, on le montre tout de suite, marqué « Mise à jour… », pendant que
+     la demande part ; la réponse le remplace. Jamais au retour d'un paiement (?r=) ni pour une démo. */
+  function cachedFirst(search, hash, storage, env) {
+    env = env || {};
+    var q = new URLSearchParams(search || '');
+    if (q.get('demo') || attemptFrom(search)) return null;
+    var t = tokenFrom(search, hash);
+    if (!TOKEN_RE.test(t)) return null;
+    var c = readCache(storage, t);
+    return c ? render(c.page, q.get('a'), { os: env.os, fresh: { updating: true } }) : null;
+  }
   /* env = { os, now } (tests) */
   async function loadAndRender(fetchFn, search, hash, storage, env) {
     env = env || {};
@@ -403,7 +421,7 @@
     return render(page, q.get('a'), { os: env.os, fresh: { offline: false }, newAfter: prev ? newestAt(prev.page) : '' });
   }
 
-  var api = { dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
+  var api = { dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, cachedFirst: cachedFirst, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
     lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.PatronPay = api;
@@ -481,6 +499,8 @@
     if (root.document.visibilityState === 'hidden' || !last || last.r) return;
     refreshOnce(fetchFn, storage, env, busy()).then(function (h) { if (h) app.innerHTML = h; });
   }
+  var first = cachedFirst(root.location.search, root.location.hash, storage, env);
+  if (first) app.innerHTML = first;
   loadAndRender(fetchFn, root.location.search, root.location.hash, storage, env).then(function (h) {
     app.innerHTML = h;
     if (last && last.r && !last.done) { poll(); return; }
