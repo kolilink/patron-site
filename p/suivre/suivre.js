@@ -68,8 +68,8 @@
   function head() { return '<div class="shop">' + MARK + '<span>Patron</span></div>'; }
   function startView() {
     return head() +
-      '<h1>Suivez votre compte dans Patron</h1>' +
-      '<p class="sub">Connectez-vous une fois ici. Dans Patron, votre compte vous attendra.</p>' +
+      '<h1>Suivez votre crédit dans Patron</h1>' +
+      '<p class="sub">Connectez-vous une fois ici. Dans Patron, votre crédit vous attendra.</p>' +
       '<button type="button" class="cta" id="apple">' + APPLE + 'Continuer avec Apple</button>' +
       (GOOGLE_ID ? '<button type="button" class="cta next alt" id="google">' + GOOGLE + 'Continuer avec Google</button>' : '') +
       '<button type="button" class="cta next alt" id="email">Continuer avec un email</button>' +
@@ -95,7 +95,7 @@
   function busyView() { return '<p class="sub">Connexion…</p>'; }
   /* Ce que la base a répondu. Seul « connected » / « held » est un succès. */
   var SAD = {
-    taken: 'Ce compte est déjà suivi par une autre personne. Demandez un nouveau lien à la boutique.',
+    taken: 'Ce crédit est déjà suivi. Demandez un nouveau lien à la boutique.',
     removed: 'La boutique a retiré ce lien pour vous. Demandez-lui un nouveau lien.',
     own_shop: 'C’est le compte de votre propre boutique : rien à suivre.',
     busy: 'Trop d’essais. Réessayez dans quelques minutes.',
@@ -107,7 +107,7 @@
       var door = '<b>Continuer avec ' + (DOORS[v.p] || DOORS.apple) + '</b>' + (v.p === 'email' && v.email ? ', avec ' + esc(v.email) : '');
       return head() +
         '<h1>C’est fait ✓</h1>' +
-        '<p class="sub">' + (s ? 'Votre compte chez ' + esc(s) + ' vous attend dans Patron.' : 'Votre compte vous attend dans Patron.') + '</p>' +
+        '<p class="sub">' + (s ? 'Votre crédit chez ' + esc(s) + ' vous attend dans Patron.' : 'Votre crédit vous attend dans Patron.') + '</p>' +
         '<ol class="steps"><li>Installez Patron.</li><li>Choisissez ' + door + '.</li></ol>' +
         '<a class="cta" href="' + APP_STORE + '" rel="noopener">Installer Patron</a>' +
         (TOKEN_RE.test(String(t || '')) ? '<a class="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
@@ -235,3 +235,4 @@
   }
   showStart(tokenFrom(root.location.hash));
 })(typeof window !== 'undefined' ? window : globalThis);
+

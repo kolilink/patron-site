@@ -76,9 +76,9 @@ delete globalThis.__pay;
 check('og : titre, description, image', html.includes('og:title" content="Dormez tranquillement"') && !html.includes('og:description') && html.includes('https://patron.kolilink.com/p/og.png?v='));
 check('aucune donnée de client dans la page statique', !/Aminata|Mariama|Diallo/.test(html + js));
 check('noindex, pas de référent', html.includes('noindex') && html.includes('no-referrer'));
-check('en bas : « Cette page est confidentielle, réservée à <prénom> » (prénom échappé), sans prénom la phrase reste juste', P.render(owing).includes('Cette page est confidentielle, réservée à Aminata.')
-  && P.render({ ...owing, first_name: '' }).includes('Cette page est confidentielle.') && P.render({ ...owing, first_name: '<b>' }).includes('réservée à &lt;b&gt;.'));
-check('la phrase confidentielle n’est jamais dans le HTML statique (le prénom n’arrive qu’avec le compte)', !html.includes('confidentielle') && !P.inactive().includes('réservée'));
+check('en bas : « Cette page est seulement pour <prénom> » (prénom échappé), sans prénom la phrase reste juste', P.render(owing).includes('Cette page est seulement pour Aminata.')
+  && P.render({ ...owing, first_name: '' }).includes('Cette page est seulement pour vous.') && P.render({ ...owing, first_name: '<b>' }).includes('seulement pour &lt;b&gt;.'));
+check('la phrase « seulement pour » n’est jamais dans le HTML statique (le prénom n’arrive qu’avec le compte)', !html.includes('seulement pour') && !P.inactive().includes('seulement pour'));
 const fontFiles = readdirSync(join(root, 'p/fonts')).filter((f) => f.endsWith('.woff2'));
 const fontBytes = fontFiles.reduce((n, f) => n + readFileSync(join(root, 'p/fonts', f)).length, 0);
 check('léger : < 100 Ko, aucun script tiers ; la police vient de NOTRE site (3 fichiers, < 60 Ko en tout)', html.length + js.length < 100_000 && !/<script src="https?:/.test(html)
@@ -367,3 +367,4 @@ check('404 : un lien /p/… inconnu revient sur la page du compte en gardant le 
 
 if (failures) { console.error(`\n${failures} vérification(s) en échec`); process.exit(1); }
 console.log('\ntout est vert');
+

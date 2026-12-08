@@ -48,7 +48,7 @@ check('email hostile échappé', !S.resultView('connected', 'A', T, { p: 'email'
 check('vue code : chiffres, code à usage unique', S.codeView('a@b.co').includes('autocomplete="one-time-code"') && S.codeView('a@b.co').includes('inputmode="numeric"'));
 check('en attente de sa boutique : même écran', S.resultView('held', 'Alpha Boutique', T).includes('C’est fait'));
 check('nom de boutique hostile échappé', !S.resultView('connected', '<img src=x>', T).includes('<img src=x>'));
-check('déjà suivi par un autre : on le dit, aucun bouton d’installation', S.resultView('taken').includes('autre personne') && !S.resultView('taken').includes('apps.apple.com'));
+check('déjà suivi : on dit que le crédit est déjà suivi, aucun bouton d’installation', S.resultView('taken').includes('Ce crédit est déjà suivi') && !S.resultView('taken').includes('apps.apple.com'));
 check('échec réseau : Réessayer', S.resultView('failed').includes('id="again"'));
 
 // ── la connexion : Apple → compte → session → lien → session fermée
@@ -92,3 +92,4 @@ for (const f of ['p/suivre/index.html', 'auth/apple/index.html', 'auth/google/in
 
 if (failures) { console.error(`\n${failures} échec(s)`); process.exit(1); }
 console.log('\nTout est bon.');
+
