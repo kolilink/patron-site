@@ -241,10 +241,10 @@
       return TOKEN_RE.test(String(v || '')) ? v : null;
     } catch (e) { return null; }
   }
-  /* En bas : la page est privée, elle n'est que pour ce client (Seb, 7 déc. : remplace « code secret »). */
+  /* En bas : la page n'est que pour ce client (Seb, 8 déc. : « Cette page est seulement pour [prénom] »). */
   function privacy(page) {
     var n = String(page.first_name || '').trim();
-    return '<p class="note">Cette page est confidentielle' + (n ? ', réservée à ' + esc(n) : '') + '.</p>';
+    return '<p class="note">Cette page est seulement pour ' + (n ? esc(n) : 'vous') + '.</p>';
   }
   /* La page du client. Pas de bouton payer (Seb, 6 déc.). o = { os: 'ios'|'android', fresh: {ago, offline, updating} }
      « Tout voir » seulement s'il y a plus d'une ligne (Seb, 7 déc.). */
@@ -590,3 +590,4 @@
     });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
+
