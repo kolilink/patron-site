@@ -329,6 +329,28 @@ check('« Suivre dans Patron » : un bouton encre sans icône, une seule couleur
   return f.includes('class="cta"') && !f.includes('<svg') && (hh.match(/#5046E3/g) || []).length === 1; })());
 
 // ── pages d'aperçu par boutique (p/s/<id>/) : copie EXACTE de p/index.html, seuls le titre et l'image changent
+// ── v342 : le bouton relie le client à la boutique (boutiques où c'est activé, Android)
+const fl = Object.assign({}, live, { follow: true });
+const href = (h) => (/id="follow" href="([^"]*)"/.exec(h) || [])[1] || '';
+const andr = href(P.render(fl, null, { os: 'android', t: TOKEN }));
+check('relié, Android : ouvre Patron sur /invite/?p=<jeton>, sinon le Play Store', andr.startsWith(`intent://patron.kolilink.com/invite/?p=${TOKEN}#Intent;scheme=https;package=com.awall.patron;S.browser_fallback_url=`)
+  && andr.endsWith(';end') && decodeURIComponent(andr.split('S.browser_fallback_url=')[1].replace(/;end$/, '')).startsWith('https://play.google.com/store/apps/details?id=com.awall.patron&referrer='));
+const withTicket = href(P.render(fl, null, { os: 'android', t: TOKEN, ticket: 'TkTkTkTkTkTkTkTkTk_-99' }));
+check('relié, Android : le ticket voyage dans le referrer du Play Store', decodeURIComponent(decodeURIComponent(withTicket.split('S.browser_fallback_url=')[1])).includes('patron_follow=TkTkTkTkTkTkTkTkTk_-99'));
+check('relié, iPhone : l’App Store, comme avant', href(P.render(fl, null, { os: 'ios', t: TOKEN })).includes('apps.apple.com'));
+check('pas relié (ou réponse de secours sans follow) : le Play Store simple', href(P.render(live, null, { os: 'android', t: TOKEN })).startsWith('https://play.google.com/')
+  && !href(P.render(live, null, { os: 'android', t: TOKEN })).includes('patron_follow'));
+check('jeton mal formé : jamais dans le bouton', !href(P.render(fl, null, { os: 'android', t: 'abc' })).includes('intent://'));
+check('le texte du bouton ne change pas', P.render(fl, null, { os: 'android', t: TOKEN }).includes('>Suivre dans Patron</a>'));
+{
+  const sent = [];
+  const ok = await P.mintTicket(async (u, init) => { sent.push([u, init]); return { status: 200, json: async () => 'TkTkTkTkTkTkTkTkTk_-99' }; }, TOKEN);
+  check('ticket : text/plain, le jeton seul dans le corps (pas de « preflight »)', ok === 'TkTkTkTkTkTkTkTkTk_-99' && sent[0][0] === P.FN_TICKET && sent[0][1].body === TOKEN && sent[0][1].headers['content-type'] === 'text/plain');
+  const none = await P.mintTicket(async () => ({ status: 200, json: async () => null }), TOKEN);
+  const down = await P.mintTicket(async () => { throw new Error('réseau'); }, TOKEN);
+  const bad = await P.mintTicket(async () => { throw new Error('jamais appelé'); }, 'abc');
+  check('ticket : pas de réponse, refus ou jeton mal formé → aucun ticket, jamais d’erreur', none === null && down === null && bad === null);
+}
 const shopDir = join(root, 'p/s');
 const shopIds = existsSync(shopDir) ? readdirSync(shopDir).filter((d) => !d.startsWith('.')) : [];
 for (const id of shopIds) {
