@@ -151,6 +151,16 @@
     return '<button type="button" class="row" aria-expanded="false">' + body + '</button><div class="items">' + items + '</div>';
   }
   function lastPaid(ls) { for (var i = 0; i < ls.length; i++) if (ls[i].kind === 'paid') return ls[i]; return null; }
+  /* Seb, 7 déc. : quand le téléphone de la boutique n'a rien envoyé depuis 1 h ou plus, ce qu'elle a noté depuis
+     peut ne pas être encore ici : on dit à quand remonte sa dernière mise à jour. `shop_seen_minutes` vient du
+     serveur (v340), jamais de l'horloge du téléphone du client. */
+  var SHOP_SEEN_AFTER_MIN = 60;
+  function shopSeen(page, fresh) {
+    var m = Number(page.shop_seen_minutes);
+    if (fresh && (fresh.offline || fresh.updating)) return '';
+    if (page.shop_seen_minutes == null || !isFinite(m) || m < SHOP_SEEN_AFTER_MIN) return '';
+    return '<p class="last off">Mis à jour par ' + esc(page.shop_name) + ' ' + agoLong(m * 60000) + '</p>';
+  }
   /* Le haut de la page : la boutique, ce qu'on doit (ou « Tout est payé » / l'avance), et une phrase dessous. */
   function card(page, ls, fresh) {
     var lab, amt, sub = '';
@@ -169,7 +179,8 @@
       '<p class="amt"><strong style="font-size:min(' + px + 'px,' + (px / 3.6).toFixed(1) + 'vw)">' + a + '</strong><span>' + esc(page.currency) + '</span></p>' +
       (sub ? '<p class="last">' + sub + '</p>' : '') +
       (fresh && fresh.offline ? '<p class="last off">Hors ligne · ' + agoLong(fresh.ago) + '</p>' : '') +
-      (fresh && fresh.updating ? '<p class="last off">Mise à jour…</p>' : '');
+      (fresh && fresh.updating ? '<p class="last off">Mise à jour…</p>' : '') +
+      shopSeen(page, fresh);
   }
   /* L'historique : Pris / Payé / Reste (seulement s'ils tombent juste), puis chaque mois, chaque ligne avec son Reste. */
   function sheet(page, ls) {

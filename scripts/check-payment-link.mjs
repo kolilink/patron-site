@@ -247,6 +247,10 @@ check('devise à 2 décimales dans le montant et les lignes', (() => { const h =
 check('« Suivre dans Patron » : App Store sur iPhone, Play Store ailleurs', P.render(live, null, { os: 'ios' }).includes('apps.apple.com') && lv.includes('play.google.com') && P.osOf('Mozilla (iPhone; CPU iPhone OS 17)') === 'ios' && P.osOf('Android 13') === 'android');
 check('aucun bloc « Payer par mobile money »', !lv.includes('payd') && !P.render(live, '40000').includes('payd'));
 check('jamais de « Nouveau » (pas de lignes)', !P.render(live, null, { newAfter: '2026-12-01T00:00:00Z' }).includes('Nouveau'));
+check('boutique sans nouvelles depuis 3 h : « Mis à jour par Boutique Mariama il y a 3 h »', P.render(Object.assign({}, live, { shop_seen_minutes: 185 }), null, {}).includes('Mis à jour par Boutique Mariama il y a 3 h'));
+check('boutique vue il y a 20 min : pas de ligne', !P.render(Object.assign({}, live, { shop_seen_minutes: 20 }), null, {}).includes('Mis à jour par'));
+check('sans le champ (ancien serveur) : pas de ligne', !P.render(live, null, {}).includes('Mis à jour par'));
+check('hors ligne ou en mise à jour : la ligne boutique se tait', !P.render(Object.assign({}, live, { shop_seen_minutes: 600 }), null, { fresh: { offline: true, ago: 5 } }).includes('Mis à jour par') && !P.render(Object.assign({}, live, { shop_seen_minutes: 600 }), null, { fresh: { updating: true } }).includes('Mis à jour par'));
 check('hors ligne : « Hors ligne · il y a 2 h » sous le montant, aucun paiement', (() => { const h = P.render(live, null, { fresh: { offline: true, ago: 2 * 3600e3 + 5 } }); return h.includes('Hors ligne · il y a 2 h') && !h.includes('id="pay"'); })());
 check('il y a : min, h, j', P.agoLong(30e3) === 'à l’instant' && P.agoLong(5 * 60e3) === 'il y a 5 min' && P.agoLong(26 * 3600e3) === 'il y a 1 j' && P.agoLong('x') === 'à l’instant');
 check('avance : « Votre avance » + son montant, jamais « Vous devez »', (() => { const h = P.render({ ...live, state: 'clear', balance_cents: 0, advance_cents: 3_000_000 }); return h.includes('Votre avance') && h.includes(`30${NB}000`) && !h.includes('Vous devez'); })());
