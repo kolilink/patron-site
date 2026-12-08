@@ -25,3 +25,13 @@ jobs:
           node-version: 20
       - name: Page de paiement statique et aperçu WhatsApp
         run: node scripts/check-payment-link.mjs
+
+  suivre:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Suivre sur iPhone (connexion Apple sur la page)
+        run: node scripts/check-suivre.mjs
