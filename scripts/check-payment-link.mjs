@@ -73,7 +73,7 @@ check('demande anticipée d\'un autre jeton ignorée', (await P.loadAndRender(as
 delete globalThis.__pay;
 
 // ── aperçu WhatsApp (page statique : générique, jamais de nom)
-check('og : titre, description, image', html.includes('og:title" content="Plus jamais de surprise"') && !html.includes('og:description') && html.includes('https://patron.kolilink.com/p/og.png?v='));
+check('og : titre, description, image', html.includes('og:title" content="Dormez tranquillement"') && !html.includes('og:description') && html.includes('https://patron.kolilink.com/p/og.png?v='));
 check('aucune donnée de client dans la page statique', !/Aminata|Mariama|Diallo/.test(html + js));
 check('noindex, pas de référent', html.includes('noindex') && html.includes('no-referrer'));
 check('en bas : « Cette page est confidentielle, réservée à <prénom> » (prénom échappé), sans prénom la phrase reste juste', P.render(owing).includes('Cette page est confidentielle, réservée à Aminata.')
