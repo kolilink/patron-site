@@ -208,7 +208,8 @@
   }
   /* « Suivre dans Patron » relie le client à la boutique dans Patron (v342, boutiques où c'est activé : page.follow).
      Android : Patron installé, il s'ouvre sur /invite/?p=<jeton> et la connexion se fait ; sinon le Play Store, avec
-     un ticket à usage unique que Patron lit après l'installation. iPhone : l'App Store, comme avant (pas encore relié). */
+     un ticket à usage unique que Patron lit après l'installation. iPhone : l'App Store, et un second lien « Ouvrir » (patron://) pour qui a déjà l'application : un lien du même
+     domaine n'ouvre jamais l'application depuis Safari, et il n'y a pas de ticket d'installation sur iPhone. */
   var PKG = 'com.awall.patron';
   function playUrl(ticket) {
     return 'https://play.google.com/store/apps/details?id=' + PKG + '&referrer=' +
@@ -223,7 +224,9 @@
     return connects(os, page, t) ? openIntent(t, ticket) : os === 'ios' ? STORES.ios : STORES.android;
   }
   function follow(os, page, t, ticket) {
-    return '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>';
+    return '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>' +
+      (os === 'ios' && page && page.follow === true && TOKEN_RE.test(String(t || ''))
+        ? '<a class="open" id="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
   }
   /* Le ticket : une demande par visite, jamais bloquante ; sans réponse, le bouton garde le Play Store simple. */
   async function mintTicket(fetchFn, t) {

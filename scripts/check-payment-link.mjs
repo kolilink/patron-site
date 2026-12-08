@@ -338,6 +338,8 @@ check('relié, Android : ouvre Patron sur /invite/?p=<jeton>, sinon le Play Stor
 const withTicket = href(P.render(fl, null, { os: 'android', t: TOKEN, ticket: 'TkTkTkTkTkTkTkTkTk_-99' }));
 check('relié, Android : le ticket voyage dans le referrer du Play Store', decodeURIComponent(decodeURIComponent(withTicket.split('S.browser_fallback_url=')[1])).includes('patron_follow=TkTkTkTkTkTkTkTkTk_-99'));
 check('relié, iPhone : l’App Store, comme avant', href(P.render(fl, null, { os: 'ios', t: TOKEN })).includes('apps.apple.com'));
+check('relié, iPhone : « Ouvrir » ouvre l’application installée', P.render(fl, null, { os: 'ios', t: TOKEN }).includes('href="patron://invite?p=' + TOKEN + '"')
+  && !P.render(fl, null, { os: 'android', t: TOKEN }).includes('patron://') && !P.render(live, null, { os: 'ios', t: TOKEN }).includes('patron://'));
 check('pas relié (ou réponse de secours sans follow) : le Play Store simple', href(P.render(live, null, { os: 'android', t: TOKEN })).startsWith('https://play.google.com/')
   && !href(P.render(live, null, { os: 'android', t: TOKEN })).includes('patron_follow'));
 check('jeton mal formé : jamais dans le bouton', !href(P.render(fl, null, { os: 'android', t: 'abc' })).includes('intent://'));
