@@ -11,6 +11,8 @@
   var FN = 'https://jnxpujsyvbenqgjbvifh.supabase.co/rest/v1/rpc/payment_page?apikey=sb_publishable_z2cta2M53RtwpGoWUV6LMQ_LoUkSjaD';
   var FN_EDGE = 'https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-page';
   var FN_PAY = 'https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-pay';
+  /* v342 : le ticket Android (une fois par visite). Même porte que payment_page : text/plain, pas de « preflight ». */
+  var FN_TICKET = 'https://jnxpujsyvbenqgjbvifh.supabase.co/rest/v1/rpc/link_ticket_for_page?apikey=sb_publishable_z2cta2M53RtwpGoWUV6LMQ_LoUkSjaD';
   var TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var STORE = 'patron_pay';
@@ -204,8 +206,34 @@
       '<div class="sum">' + sum.map(function (s) { return '<div><small>' + s[0] + '</small><span>' + s[1] + '</span></div>'; }).join('') + '</div>' +
       '<div class="scroll" id="hist">' + html + '</div></section>';
   }
-  function follow(os) {
-    return '<a class="cta" id="follow" href="' + (os === 'ios' ? STORES.ios : STORES.android) + '" rel="noopener">Suivre dans Patron</a>';
+  /* « Suivre dans Patron » relie le client à la boutique dans Patron (v342, boutiques où c'est activé : page.follow).
+     Android : Patron installé, il s'ouvre sur /invite/?p=<jeton> et la connexion se fait ; sinon le Play Store, avec
+     un ticket à usage unique que Patron lit après l'installation. iPhone : l'App Store, comme avant (pas encore relié). */
+  var PKG = 'com.awall.patron';
+  function playUrl(ticket) {
+    return 'https://play.google.com/store/apps/details?id=' + PKG + '&referrer=' +
+      encodeURIComponent('utm_source=lien_compte' + (TOKEN_RE.test(String(ticket || '')) ? '&patron_follow=' + ticket : ''));
+  }
+  function openIntent(t, ticket) {
+    return 'intent://patron.kolilink.com/invite/?p=' + t + '#Intent;scheme=https;package=' + PKG +
+      ';S.browser_fallback_url=' + encodeURIComponent(playUrl(ticket)) + ';end';
+  }
+  function connects(os, page, t) { return os === 'android' && !!page && page.follow === true && TOKEN_RE.test(String(t || '')); }
+  function followHref(os, page, t, ticket) {
+    return connects(os, page, t) ? openIntent(t, ticket) : os === 'ios' ? STORES.ios : STORES.android;
+  }
+  function follow(os, page, t, ticket) {
+    return '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>';
+  }
+  /* Le ticket : une demande par visite, jamais bloquante ; sans réponse, le bouton garde le Play Store simple. */
+  async function mintTicket(fetchFn, t) {
+    if (!TOKEN_RE.test(String(t || ''))) return null;
+    try {
+      var r = await fetchFn(FN_TICKET, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t });
+      if (!r || r.status !== 200) return null;
+      var v = await r.json();
+      return TOKEN_RE.test(String(v || '')) ? v : null;
+    } catch (e) { return null; }
   }
   /* En bas : la page est privée, elle n'est que pour ce client (Seb, 7 déc. : remplace « code secret »). */
   function privacy(page) {
@@ -220,7 +248,7 @@
     var ls = linesOf(page), all = Array.isArray(page.lines) && ls.length > 1;
     var recent = ls.length ? '<h2>Récent</h2><div class="list">' + ls.slice(0, RECENT).map(function (l) { return row(page, l, false); }).join('') +
       (all ? '<button type="button" class="all" id="seeAll">Tout voir</button>' : '') + '</div>' : '';
-    return card(page, ls, o.fresh) + recent + follow(o.os) + privacy(page) + (all ? sheet(page, ls) : '');
+    return card(page, ls, o.fresh) + recent + follow(o.os, page, o.t, o.ticket) + privacy(page) + (all ? sheet(page, ls) : '');
   }
   /* ── Les états d'une tentative de paiement (migration_v276). Seul « confirmed » a bougé de l'argent. ── */
   var REASONS = {
@@ -371,13 +399,13 @@
     if (!page || (page.state !== 'owing' && page.state !== 'clear')) {
       if (page && page.state === 'inactive') { last = null; return inactive(); }
       last.offline = true;
-      return busy ? null : render(last.page, env.a, { os: env.os, fresh: { offline: true, ago: now - last.okAt } });
+      return busy ? null : render(last.page, env.a, { os: env.os, t: last.t, ticket: env.ticket, fresh: { offline: true, ago: now - last.okAt } });
     }
     var before = last.page, changed = JSON.stringify(before) !== JSON.stringify(page), was = last.offline;
     last.page = page; last.okAt = now; last.offline = false;
     writeCache(storage, last.t, page, now);
     if (busy || (!changed && !was)) return null;
-    return render(page, env.a, { os: env.os, fresh: { offline: false }, newAfter: changed ? newestAt(before) : '' });
+    return render(page, env.a, { os: env.os, t: last.t, ticket: env.ticket, fresh: { offline: false }, newAfter: changed ? newestAt(before) : '' });
   }
   /* search = location.search, hash = location.hash. Retourne le HTML à afficher ; ne lance jamais d'exception. */
   /* Le dernier compte vu sur CE téléphone (un seul) : montré hors ligne, et sert à marquer « Nouveau ». */
@@ -399,7 +427,7 @@
     var t = tokenFrom(search, hash);
     if (!TOKEN_RE.test(t)) return null;
     var c = readCache(storage, t);
-    return c ? render(c.page, q.get('a'), { os: env.os, fresh: { updating: true } }) : null;
+    return c ? render(c.page, q.get('a'), { os: env.os, t: t, fresh: { updating: true } }) : null;
   }
   /* env = { os, now } (tests) */
   async function loadAndRender(fetchFn, search, hash, storage, env) {
@@ -426,7 +454,7 @@
       var c0 = r ? null : readCache(storage, t);
       if (!c0) return unavailable();
       last = { page: c0.page, t: t, r: '', done: true, okAt: c0.at, offline: true };
-      return render(c0.page, q.get('a'), { os: env.os, fresh: { offline: true, ago: now - c0.at } });
+      return render(c0.page, q.get('a'), { os: env.os, t: t, fresh: { offline: true, ago: now - c0.at } });
     }
     var prev = readCache(storage, t);
     last = { page: page, t: t, r: '', done: true, okAt: now, offline: false };
@@ -436,11 +464,11 @@
       last.r = r; last.done = c.done;
       return c.html;
     }
-    return render(page, q.get('a'), { os: env.os, fresh: { offline: false }, newAfter: prev ? newestAt(prev.page) : '' });
+    return render(page, q.get('a'), { os: env.os, t: t, fresh: { offline: false }, newAfter: prev ? newestAt(prev.page) : '' });
   }
 
   var api = { dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, cachedFirst: cachedFirst, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
-    lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN, FN_EDGE: FN_EDGE };
+    lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, followHref: followHref, mintTicket: mintTicket, playUrl: playUrl, FN_TICKET: FN_TICKET, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN, FN_EDGE: FN_EDGE };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.PatronPay = api;
   var app = root.document && root.document.getElementById('app');
@@ -524,6 +552,16 @@
     if (last && last.r && !last.done) { poll(); return; }
     /* Le compte reste vrai tant que la page est ouverte : toutes les 60 s, et dès qu'on revient sur la page. */
     if (last && !last.r) {
+      /* Android, boutique reliée : le ticket arrive en fond et se glisse dans le bouton déjà affiché. */
+      if (connects(env.os, last.page, last.t)) {
+        var t1 = last.t;
+        mintTicket(fetchFn, t1).then(function (k) {
+          if (!k || !last || last.t !== t1) return;
+          env.ticket = k;
+          var f = doc.getElementById('follow');
+          if (f) f.setAttribute('href', followHref(env.os, last.page, t1, k));
+        });
+      }
       timer = setInterval(tick, 60000);
       root.document.addEventListener('visibilitychange', function () { if (root.document.visibilityState === 'visible') tick(); });
     }
