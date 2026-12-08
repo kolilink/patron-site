@@ -208,8 +208,8 @@
   }
   /* « Suivre dans Patron » relie le client à la boutique dans Patron (v342, boutiques où c'est activé : page.follow).
      Android : Patron installé, il s'ouvre sur /invite/?p=<jeton> et la connexion se fait ; sinon le Play Store, avec
-     un ticket à usage unique que Patron lit après l'installation. iPhone : l'App Store, et un second lien « Ouvrir » (patron://) pour qui a déjà l'application : un lien du même
-     domaine n'ouvre jamais l'application depuis Safari, et il n'y a pas de ticket d'installation sur iPhone. */
+     un ticket à usage unique que Patron lit après l'installation. iPhone : pas de ticket d'installation, donc /p/suivre (connexion Apple sur la page, puis l'App Store), et un second
+     lien « Ouvrir » (patron://) pour qui a déjà l'application : un lien du même domaine n'ouvre jamais l'application depuis Safari. */
   var PKG = 'com.awall.patron';
   function playUrl(ticket) {
     return 'https://play.google.com/store/apps/details?id=' + PKG + '&referrer=' +
@@ -221,7 +221,10 @@
   }
   function connects(os, page, t) { return os === 'android' && !!page && page.follow === true && TOKEN_RE.test(String(t || '')); }
   function followHref(os, page, t, ticket) {
-    return connects(os, page, t) ? openIntent(t, ticket) : os === 'ios' ? STORES.ios : STORES.android;
+    if (connects(os, page, t)) return openIntent(t, ticket);
+    /* iPhone, boutique reliée : l'App Store ne transmet rien, le client se connecte d'abord sur /p/suivre (Apple). */
+    if (os === 'ios' && !!page && page.follow === true && TOKEN_RE.test(String(t || ''))) return '/p/suivre/#t=' + t;
+    return os === 'ios' ? STORES.ios : STORES.android;
   }
   function follow(os, page, t, ticket) {
     return '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>' +

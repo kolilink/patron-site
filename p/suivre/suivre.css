@@ -1,0 +1,17 @@
+/* Même papier que la page du compte (p/index.html) : encre sur papier, une seule couleur, la marque. */
+@font-face{font-family:"DM Sans";font-weight:400;font-display:swap;src:url(/p/fonts/dm-sans-400.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:500;font-display:swap;src:url(/p/fonts/dm-sans-500.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:600;font-display:swap;src:url(/p/fonts/dm-sans-600.woff2) format("woff2")}
+:root{--bg:#F6F4EF;--ink:#1C1B1F;--soft:#6E6971;--inkFill:#1C1B1F;--onInk:#FFFEFB}
+@media (prefers-color-scheme:dark){:root{--bg:#100F0E;--ink:#F3F1EC;--soft:#9A958E;--inkFill:#F3F1EC;--onInk:#1A1918}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "DM Sans",-apple-system,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+main{max-width:440px;margin:0 auto;padding:max(36px,env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom))}
+.shop{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}.mk{width:22px;height:22px;display:block}
+h1{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:40px 0 8px}
+.sub{color:var(--soft);margin:0}
+.steps{margin:20px 0 0;padding-left:22px}.steps li{padding:3px 0}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:40px;border:0;border-radius:999px;background:var(--inkFill);color:var(--onInk);font:inherit;font-weight:500;font-size:17px;text-decoration:none;cursor:pointer}
+.cta:active{opacity:.9}
+.open{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;color:inherit;font-weight:500;text-decoration:none}
+.note{color:var(--soft);font-size:13px;text-align:center;margin:14px 0 0}
