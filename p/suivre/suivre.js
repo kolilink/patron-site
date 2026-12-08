@@ -15,7 +15,7 @@
   var BASE = 'https://jnxpujsyvbenqgjbvifh.supabase.co';
   var KEY = 'sb_publishable_z2cta2M53RtwpGoWUV6LMQ_LoUkSjaD';
   var APPLE_ID = 'com.awall.patron.web';
-  var GOOGLE_ID = '';
+  var GOOGLE_ID = '445453491948-ghdo5vruc9f585fp6o4opoegmce4uiv4.apps.googleusercontent.com';
   var RETURN = { apple: 'https://patron.kolilink.com/auth/apple', google: 'https://patron.kolilink.com/auth/google' };
   var DOORS = { apple: 'Apple', google: 'Google', email: 'un email' };
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
