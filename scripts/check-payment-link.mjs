@@ -73,7 +73,7 @@ check('demande anticipée d\'un autre jeton ignorée', (await P.loadAndRender(as
 delete globalThis.__pay;
 
 // ── aperçu WhatsApp (page statique : générique, jamais de nom)
-check('og : titre, description, image', html.includes('og:title" content="Votre compte, toujours à jour"') && html.includes('sans attendre de reçu') && html.includes('https://patron.kolilink.com/p/og.png?v='));
+check('og : titre, description, image', html.includes('og:title" content="Plus jamais de surprise"') && !html.includes('og:description') && html.includes('https://patron.kolilink.com/p/og.png?v='));
 check('aucune donnée de client dans la page statique', !/Aminata|Mariama|Diallo/.test(html + js));
 check('noindex, pas de référent', html.includes('noindex') && html.includes('no-referrer'));
 check('en bas : « Cette page est confidentielle, réservée à <prénom> » (prénom échappé), sans prénom la phrase reste juste', P.render(owing).includes('Cette page est confidentielle, réservée à Aminata.')
@@ -358,10 +358,8 @@ const shopIds = existsSync(shopDir) ? readdirSync(shopDir).filter((d) => !d.star
 for (const id of shopIds) {
   const page = readFileSync(join(shopDir, id, 'index.html'), 'utf8');
   const strip = (h) => h.replace(/<meta property="og:(title|image)" content="[^"]*">/g, '');
-  const img = readFileSync(join(shopDir, id, 'og.png'));
-  check(`aperçu boutique ${id} : même page que p/index.html (relancer scripts/make-shop-preview.py sinon)`, /^[0-9a-f]{8}$/.test(id) && strip(page) === strip(html)
-    && page.includes(`/p/s/${id}/og.png`) && /og:title" content="Votre compte chez [^"]+"/.test(page));
-  check(`aperçu boutique ${id} : vrai PNG 1200×630`, img[1] === 0x50 && img.readUInt32BE(16) === 1200 && img.readUInt32BE(20) === 630 && img.length < 300 * 1024);
+  // Anciens liens /p/s/<id>/ : la même page, le même aperçu.
+  check(`ancien lien boutique ${id} : même page que p/index.html`, page === html);
 }
 const notFound = readFileSync(join(root, '404.html'), 'utf8');
 check('404 : un lien /p/… inconnu revient sur la page du compte en gardant le jeton (#)', notFound.includes("window.location.replace('/p/' + window.location.search + window.location.hash)"));
