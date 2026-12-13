@@ -346,7 +346,7 @@ check('pas relié (ou réponse de secours sans follow) : le Play Store simple', 
 check('jeton mal formé : jamais dans le bouton', !href(P.render(fl, null, { os: 'android', t: 'abc' })).includes('intent://'));
 { const css = readFileSync(new URL('../p/index.html', import.meta.url), 'utf8');
   check('la phrase de « Suivre » a un style à elle seule (un nom partagé l’a fait chevaucher, 13 déc.)', (css.match(/\.fwhy\{/g) || []).length === 1 && P.render(fl, null, { os: 'android', t: TOKEN }).includes('class="fwhy"')); }
-check('le texte du bouton ne change pas', P.render(fl, null, { os: 'android', t: TOKEN }).includes('>Suivre dans Patron</a>'));
+check('relié : « Me prévenir » + la promesse ; sans follow : l’ancien bouton, sans promesse', P.render(fl, null, { os: 'android', t: TOKEN }).includes('>Me prévenir</a>') && P.render(fl, null, { os: 'android', t: TOKEN }).includes('Rien n’est noté à votre nom') && P.render(live, null, { os: 'android', t: TOKEN }).includes('>Suivre dans Patron</a>') && !P.render(live, null, { os: 'android', t: TOKEN }).includes('fwhy'));
 {
   const sent = [];
   const ok = await P.mintTicket(async (u, init) => { sent.push([u, init]); return { status: 200, json: async () => 'TkTkTkTkTkTkTkTkTk_-99' }; }, TOKEN);
