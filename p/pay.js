@@ -161,7 +161,8 @@
     var m = Number(page.shop_seen_minutes);
     if (fresh && (fresh.offline || fresh.updating)) return '';
     if (page.shop_seen_minutes == null || !isFinite(m) || m < SHOP_SEEN_AFTER_MIN) return '';
-    return '<p class="last off">Mis à jour par ' + esc(page.shop_name) + ' ' + agoLong(m * 60000) + '</p>';
+    /* La boutique est déjà nommée en haut de la page : la répéter ici chargeait l'écran (13 déc.). */
+    return '<p class="last off">Mis à jour ' + agoLong(m * 60000) + '</p>';
   }
   /* Le haut de la page : la boutique, ce qu'on doit (ou « Tout est payé » / l'avance), et une phrase dessous. */
   function card(page, ls, fresh) {
@@ -227,8 +228,7 @@
     return os === 'ios' ? STORES.ios : STORES.android;
   }
   function follow(os, page, t, ticket) {
-    var shop = String(page && page.shop_name || '').trim();
-    return '<p class="why">Soyez prévenu à chaque achat ou paiement' + (shop ? ' chez ' + esc(shop) : '') + '.</p>' +
+    return '<p class="fwhy">Soyez prévenu à chaque nouvel achat ou paiement.</p>' +
       '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>' +
       (os === 'ios' && page && page.follow === true && TOKEN_RE.test(String(t || ''))
         ? '<a class="open" id="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
