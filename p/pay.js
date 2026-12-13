@@ -227,7 +227,9 @@
     return os === 'ios' ? STORES.ios : STORES.android;
   }
   function follow(os, page, t, ticket) {
-    return '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>' +
+    var shop = String(page && page.shop_name || '').trim();
+    return '<p class="why">Soyez prévenu à chaque achat ou paiement' + (shop ? ' chez ' + esc(shop) : '') + '.</p>' +
+      '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>' +
       (os === 'ios' && page && page.follow === true && TOKEN_RE.test(String(t || ''))
         ? '<a class="open" id="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
   }
@@ -254,7 +256,9 @@
     var ls = linesOf(page), all = Array.isArray(page.lines) && ls.length > 1;
     var recent = ls.length ? '<h2>Récent</h2><div class="list">' + ls.slice(0, RECENT).map(function (l) { return row(page, l, false); }).join('') +
       (all ? '<button type="button" class="all" id="seeAll">Tout voir</button>' : '') + '</div>' : '';
-    return card(page, ls, o.fresh) + recent + follow(o.os, page, o.t, o.ticket) + privacy(page) + (all ? sheet(page, ls) : '');
+    /* Le bouton juste sous le montant, avec ce qu'il apporte (13 déc. : en bas de l'historique, 14 ouvertures Android sur 63
+       liens et 1 seule connexion ; la page répond déjà à « combien je dois », il faut dire ce que Patron ajoute). */
+    return card(page, ls, o.fresh) + follow(o.os, page, o.t, o.ticket) + recent + privacy(page) + (all ? sheet(page, ls) : '');
   }
   /* ── Les états d'une tentative de paiement (migration_v276). Seul « confirmed » a bougé de l'argent. ── */
   var REASONS = {
