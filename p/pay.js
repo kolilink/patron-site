@@ -228,7 +228,7 @@
     return os === 'ios' ? STORES.ios : STORES.android;
   }
   function follow(os, page, t, ticket) {
-    return '<p class="fwhy">Soyez prévenu à chaque nouvel achat ou paiement.</p>' +
+    return '<p class="fwhy">Soyez prévenu à chaque nouveau paiement.</p>' +
       '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>' +
       (os === 'ios' && page && page.follow === true && TOKEN_RE.test(String(t || ''))
         ? '<a class="open" id="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
