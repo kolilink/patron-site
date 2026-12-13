@@ -63,7 +63,8 @@ button.row:active{background:var(--press)}
 .all{display:flex;align-items:center;min-height:52px;font-weight:500;width:100%}
 .cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:40px;border-radius:999px;background:var(--inkFill);color:var(--onInk);font-weight:500;font-size:17px;text-decoration:none}
 .cta:active{opacity:.9}
-.why{color:var(--soft);font-size:15px;text-align:center;margin:32px 0 0}.why+.cta{margin-top:12px}
+/* fwhy : la phrase au-dessus de « Suivre dans Patron ». Nom unique : « .why » existe déjà (raison d'un échec de paiement, marge négative) et la faisait chevaucher la ligne au-dessus (13 déc.). */
+.fwhy{color:var(--soft);font-size:15px;margin:40px 0 0}.fwhy+.cta{margin-top:12px}
 .open{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;color:inherit;font-weight:500;text-decoration:none}
 .note{color:var(--soft);font-size:13px;text-align:center;margin:14px 0 0}
 .scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s}
@@ -91,6 +92,6 @@ h1{font-size:15px;font-weight:600;margin:0 0 2px}.sub{color:var(--soft);margin:0
 <div id="app"><p class="lbl" style="margin-top:0">Chargement…</p></div>
 <noscript><div class="card"><p class="sub">Activez JavaScript pour voir votre compte.</p></div></noscript>
 </main>
-<script src="/p/pay.js?v=20261213a"></script>
+<script src="/p/pay.js?v=20261213b"></script>
 </body>
 </html>
