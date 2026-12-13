@@ -228,8 +228,11 @@
     return os === 'ios' ? STORES.ios : STORES.android;
   }
   function follow(os, page, t, ticket) {
-    return '<p class="fwhy">Soyez prévenu à chaque nouveau paiement.</p>' +
-      '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">Suivre dans Patron</a>' +
+    /* Ce que la personne y gagne, pas le nom du produit (13 déc.) : la promesse seulement là où elle est vraie (page.follow :
+       chaque achat ou paiement noté lui arrive en notification) ; sinon (secours sans follow) l'ancien bouton, sans phrase. */
+    var real = !!page && page.follow === true;
+    return (real ? '<p class="fwhy">Rien n’est noté à votre nom sans que vous le sachiez.</p>' : '') +
+      '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">' + (real ? 'Me prévenir' : 'Suivre dans Patron') + '</a>' +
       (os === 'ios' && page && page.follow === true && TOKEN_RE.test(String(t || ''))
         ? '<a class="open" id="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
   }
