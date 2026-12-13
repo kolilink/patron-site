@@ -227,7 +227,7 @@ const lv = P.render(live, null, { os: 'android' });
 const recentPart = lv.slice(lv.indexOf('Récent'), lv.indexOf('id="seeAll"'));
 check('« Récent » : les 3 plus récentes seulement (achat, paiement « − », achat), puis « Tout voir »', lv.includes(`450${NB}000`) && (recentPart.match(/class="row"/g) || []).length === 3
   && recentPart.includes(`−${NB}50${NB}000`) && !recentPart.includes('Remboursé') && lv.includes('Tout voir'));
-check('sous le montant : le dernier paiement, dit comme un fait (« 50 000 payés le 30 nov. »)', lv.includes(`50${NB}000 payés le 30 nov.`) && !/Payé \d/.test(lv));
+check('sous le montant : plus de « … payés le … » (c’est la 1re ligne de Récent, Seb 13 déc.)', !lv.includes('payés le') && !/Payé \d/.test(lv));
 check('« payés aujourd’hui » / « payés hier », jamais « le Aujourd’hui »', P.paidOn('2026-12-06', '2026-12-06') === 'aujourd’hui' && P.paidOn('2026-12-05', '2026-12-06') === 'hier' && P.paidOn('2026-12-02', '2026-12-06') === 'le 2 déc.');
 const one = P.render({ ...live, lines: [live.lines[0]] });
 check('une seule ligne : pas de « Tout voir » ni d’historique (Seb, 7 déc.)', one.includes('Récent') && !one.includes('Tout voir') && !one.includes('id="sheet"'));
@@ -247,7 +247,7 @@ check('devise à 2 décimales dans le montant et les lignes', (() => { const h =
 check('« Suivre dans Patron » : App Store sur iPhone, Play Store ailleurs', P.render(live, null, { os: 'ios' }).includes('apps.apple.com') && lv.includes('play.google.com') && P.osOf('Mozilla (iPhone; CPU iPhone OS 17)') === 'ios' && P.osOf('Android 13') === 'android');
 check('aucun bloc « Payer par mobile money »', !lv.includes('payd') && !P.render(live, '40000').includes('payd'));
 check('jamais de « Nouveau » (pas de lignes)', !P.render(live, null, { newAfter: '2026-12-01T00:00:00Z' }).includes('Nouveau'));
-check('boutique sans nouvelles depuis 3 h : « Mis à jour il y a 3 h »', P.render(Object.assign({}, live, { shop_seen_minutes: 185 }), null, {}).includes('Mis à jour il y a 3 h'));
+check('boutique sans nouvelles depuis 3 h : horloge + « 3 h » sur la ligne boutique, texte entier pour lecteur d’écran', (() => { const h = P.render(Object.assign({}, live, { shop_seen_minutes: 185 }), null, {}); const hd = h.slice(0, h.indexOf('</div>')); return hd.includes('class="seen"') && hd.includes('aria-label="Mis à jour il y a 3 h"') && hd.includes('</svg>3 h</span>'); })());
 check('boutique vue il y a 20 min : pas de ligne', !P.render(Object.assign({}, live, { shop_seen_minutes: 20 }), null, {}).includes('Mis à jour il y'));
 check('sans le champ (ancien serveur) : pas de ligne', !P.render(live, null, {}).includes('Mis à jour il y'));
 check('hors ligne ou en mise à jour : la ligne boutique se tait', !P.render(Object.assign({}, live, { shop_seen_minutes: 600 }), null, { fresh: { offline: true, ago: 5 } }).includes('Mis à jour il y') && !P.render(Object.assign({}, live, { shop_seen_minutes: 600 }), null, { fresh: { updating: true } }).includes('Mis à jour il y'));
