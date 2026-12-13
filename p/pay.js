@@ -79,6 +79,7 @@
     android: 'https://play.google.com/store/apps/details?id=com.awall.patron&referrer=utm_source%3Dlien_compte'
   };
   /* La marque Patron dessinée en ligne : aucune image à télécharger. */
+  var CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var MARK = '<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#5046E3"/><path d="M4.5 13.2h2.6c1.2 0 1.7.6 2.3 1.9.5 1.2 1.1 2.1 2 2.1 1 0 1.6-1 2.3-2.4l4.3-8.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var MONTHS_LONG = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -161,8 +162,9 @@
     var m = Number(page.shop_seen_minutes);
     if (fresh && (fresh.offline || fresh.updating)) return '';
     if (page.shop_seen_minutes == null || !isFinite(m) || m < SHOP_SEEN_AFTER_MIN) return '';
-    /* La boutique est déjà nommée en haut de la page : la répéter ici chargeait l'écran (13 déc.). */
-    return '<p class="last off">Mis à jour ' + agoLong(m * 60000) + '</p>';
+    /* Une horloge et « 2 j » sur la ligne de la boutique, plus une phrase (Seb, 13 déc.) ; le texte entier reste pour les lecteurs d'écran. */
+    var full = 'Mis à jour ' + agoLong(m * 60000);
+    return '<span class="seen" role="img" aria-label="' + full + '" title="' + full + '">' + CLOCK + agoLong(m * 60000).replace(/^il y a /, '') + '</span>';
   }
   /* Le haut de la page : la boutique, ce qu'on doit (ou « Tout est payé » / l'avance), et une phrase dessous. */
   function card(page, ls, fresh) {
@@ -172,18 +174,16 @@
     } else if (page.state === 'clear') {
       lab = 'Tout est payé'; amt = 0; sub = 'Merci.';
     } else {
+      /* Plus de « 160 000 payés le 8 déc. » : c'est la 1re ligne de « Récent », juste dessous (Seb, 13 déc. : moins de texte en haut). */
       lab = 'Vous devez'; amt = page.balance_cents;
-      var p = lastPaid(ls), on = p ? paidOn(p.day, page.today) : '';
-      if (on) sub = formatAmount(p.cents, page.decimals) + ' payés ' + on;
     }
     var a = formatAmount(amt, page.decimals), px = amountSize(a + ' ' + page.currency);
-    return '<div class="shop">' + MARK + '<span>' + esc(page.shop_name) + '</span></div>' +
+    return '<div class="shop">' + MARK + '<span>' + esc(page.shop_name) + '</span>' + shopSeen(page, fresh) + '</div>' +
       '<p class="lbl">' + lab + '</p>' +
       '<p class="amt"><strong style="font-size:min(' + px + 'px,' + (px / 3.6).toFixed(1) + 'vw)">' + a + '</strong><span>' + esc(page.currency) + '</span></p>' +
       (sub ? '<p class="last">' + sub + '</p>' : '') +
       (fresh && fresh.offline ? '<p class="last off">Hors ligne · ' + agoLong(fresh.ago) + '</p>' : '') +
-      (fresh && fresh.updating ? '<p class="last off">Mise à jour…</p>' : '') +
-      shopSeen(page, fresh);
+      (fresh && fresh.updating ? '<p class="last off">Mise à jour…</p>' : '');
   }
   /* L'historique : Pris / Payé / Reste (seulement s'ils tombent juste), puis chaque mois, chaque ligne avec son Reste. */
   function sheet(page, ls) {
