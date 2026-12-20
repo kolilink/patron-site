@@ -25,14 +25,15 @@ const card = read('scripts/invite-og-card.py');
 // Les textes exacts de la page (la vision du 20 décembre 2026 : 3 heures de plus chaque mois).
 contains('titre sans nom : Patron', html, '<h1 id="title">Patron</h1>');
 contains('titre sans nom (script) : Patron', html, ": \"Patron\";");
-matches('promesse', html, /<span class="em">3 heures de plus<svg class="clock"[\s\S]*?<\/span> chaque mois pour penser plus grand et faire grandir votre commerce\.<\/p>/);
-contains('promesse : « 3 heures de plus » ne se coupe jamais', html, 'white-space: nowrap;\n            color: var(--violet);');
-contains('ce que fait Patron, et gratuit', html, '<p class="sub r r3">Notez qui vous doit, gérez votre stock et vos dépenses. Patron est gratuit.</p>');
+contains('promesse', html, '<p class="lede"><span class="em">3 heures de plus</span> chaque mois pour penser plus grand et faire grandir votre commerce.</p>');
+contains('promesse : « 3 heures de plus » ne se coupe jamais', html, '.em {\n            display: block;\n            white-space: nowrap;\n        }');
+contains('ce que fait Patron, et gratuit', html, '<p class="sub">Notez qui vous doit, gérez votre stock et vos dépenses. Patron est gratuit.</p>');
 contains('bouton App Store', html, "Télécharger sur l'App Store");
 contains('bouton Play Store', html, 'Télécharger sur Play Store');
 contains('les boutons ne passent jamais sur deux lignes', html, "font: 600 clamp(15px, 4.6vw, 17px)/1.2 var(--head);\n            white-space: nowrap;");
 contains('WhatsApp', html, '<a href="https://wa.me/16094454809">Écrivez-nous sur WhatsApp</a>');
-contains('mouvement réduit respecté', html, 'prefers-reduced-motion: reduce');
+// Seb, 20 déc. : « ça fait IA ». Ni lueur, ni dégradé, ni ombre, ni animation : un fond plein et du contraste.
+notMatches('aucun effet « IA » (lueur, dégradé, ombre, flou, animation)', html, /gradient|box-shadow|text-shadow|blur\(|@keyframes|animation:/);
 // Le nombre affiché est UNIQUEMENT celui lu en direct : la ligne naît
 // invisible, sans nombre réel, et aucun repli ne peut écraser le direct.
 contains('preuve : ligne invisible tant que le direct n\'a pas répondu', html, '<div class="proof pending" id="proof"><strong><span id="shop-count" class="num">0</span> commerçants</strong> utilisent déjà Patron</div>');
@@ -47,7 +48,7 @@ notMatches('aucun guillemet autour du nom', html, /\\u00AB ' \+ name/);
   notMatches('aucune icône dans les boutons des magasins', stores, /play-icon|<svg/);
 }
 notMatches('aucune ville ni fondateur sur la page publique', html, /Conakry|Madina|Guinée|fondateur|Sebasti/i);
-notMatches('page légère : aucune image chargée hormis les icônes', html.replace(/<link rel="(icon|apple-touch-icon)"[^>]*>/g, '').replace(/og\.png/g, ''), /<img|\.png|\.jpg|\.webp/);
+notMatches('page légère : aucune image chargée hormis les icônes', html.replace(/<link rel="(icon|apple-touch-icon)"[^>]*>/g, '').replace('<img class="mark" src="/assets/patron-icon-180.png"', '').replace(/og\.png/g, ''), /<img|\.png|\.jpg|\.webp/);
 
 // Le lien court ?s=<slug> (Patron, migration v251) : l'alphabet sans I L O 0 1, le RPC, le referrer Play avec l'id RÉSOLU,
 // et la même arrivée unique (la carte se révèle quand la résolution est faite, ou au plafond de 400 ms).
@@ -82,7 +83,7 @@ for (const f of ['invite/index.html', '404.html']) {
   const h = read(f);
   contains(`${f} : og:title`, h, '<meta property="og:title" content="Patron" />');
   contains(`${f} : og:description vide`, h, '<meta property="og:description" content="" />');
-  contains(`${f} : og:image (versionnée)`, h, '<meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261220" />');
+  contains(`${f} : og:image (versionnée)`, h, '<meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261220b" />');
 }
 matches('404.html redirige vers /invite?i=', read('404.html'), /\/invite\?i=/);
 
