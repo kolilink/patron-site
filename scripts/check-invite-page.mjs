@@ -20,25 +20,34 @@ const notMatches = (label, hay, re) => check(label, !re.test(hay));
 const matches = (label, hay, re) => check(label, re.test(hay));
 
 const html = read('invite/index.html');
-const card = read('scripts/invite-og-card.html');
+const card = read('scripts/invite-og-card.py');
 
-// Les textes exacts de la page.
+// Les textes exacts de la page (la vision du 20 décembre 2026 : 3 heures de plus chaque mois).
 contains('titre sans nom : Patron', html, '<h1 id="title">Patron</h1>');
 contains('titre sans nom (script) : Patron', html, ": \"Patron\";");
-contains('promesse', html, '<p class="lede">Votre argent vous attend</p>');
+matches('promesse', html, /<span class="em">3 heures de plus<svg class="clock"[\s\S]*?<\/span> chaque mois pour penser plus grand et faire grandir votre commerce\.<\/p>/);
+contains('promesse : « 3 heures de plus » ne se coupe jamais', html, 'white-space: nowrap;\n            color: var(--violet);');
+contains('ce que fait Patron, et gratuit', html, '<p class="sub r r3">Notez qui vous doit, gérez votre stock et vos dépenses. Patron est gratuit.</p>');
 contains('bouton App Store', html, "Télécharger sur l'App Store");
 contains('bouton Play Store', html, 'Télécharger sur Play Store');
-contains('signature', html, '<div class="foot">Vous le méritez et vous ne payez rien</div>');
+contains('les boutons ne passent jamais sur deux lignes', html, "font: 600 clamp(15px, 4.6vw, 17px)/1.2 var(--head);\n            white-space: nowrap;");
+contains('WhatsApp', html, '<a href="https://wa.me/16094454809">Écrivez-nous sur WhatsApp</a>');
+contains('mouvement réduit respecté', html, 'prefers-reduced-motion: reduce');
 // Le nombre affiché est UNIQUEMENT celui lu en direct : la ligne naît
 // invisible, sans nombre réel, et aucun repli ne peut écraser le direct.
-contains('preuve : ligne invisible tant que le direct n\'a pas répondu', html, '<div class="proof pending" id="proof"><strong><span id="shop-count" class="num">0</span> vendeurs</strong> déjà sur Patron</div>');
+contains('preuve : ligne invisible tant que le direct n\'a pas répondu', html, '<div class="proof pending" id="proof"><strong><span id="shop-count" class="num">0</span> commerçants</strong> utilisent déjà Patron</div>');
 notMatches('preuve : aucun repli figé (ni minuterie, ni « baked »)', html, /baked|__rollProof|showCount/);
 contains('preuve (lecture du nombre en direct)', html, 'public_shop_count');
 matches('phrase nominative (nom nu, sans guillemets)', html, /name \+ ' vous invite sur Patron'/);
-notMatches('anciennes accroches absentes', html, /On t'invite sur Patron|Ton carnet|Note chaque vente|et fait pour les vendeurs/);
+notMatches('anciennes accroches absentes', html, /On t'invite sur Patron|Ton carnet|Note chaque vente|et fait pour les vendeurs|Votre argent vous attend|Vous le méritez/);
 notMatches('pas de meta description (dite une seule fois)', html, /name="description"/);
 notMatches('aucun guillemet autour du nom', html, /\\u00AB ' \+ name/);
-notMatches('aucune icône dans le bouton Play Store', html, /play-icon|<svg/);
+{
+  const stores = html.slice(html.indexOf('<div id="stores"'), html.indexOf('</div>', html.indexOf('<div id="stores"')));
+  notMatches('aucune icône dans les boutons des magasins', stores, /play-icon|<svg/);
+}
+notMatches('aucune ville ni fondateur sur la page publique', html, /Conakry|Madina|Guinée|fondateur|Sebasti/i);
+notMatches('page légère : aucune image chargée hormis les icônes', html.replace(/<link rel="(icon|apple-touch-icon)"[^>]*>/g, '').replace(/og\.png/g, ''), /<img|\.png|\.jpg|\.webp/);
 
 // Le lien court ?s=<slug> (Patron, migration v251) : l'alphabet sans I L O 0 1, le RPC, le referrer Play avec l'id RÉSOLU,
 // et la même arrivée unique (la carte se révèle quand la résolution est faite, ou au plafond de 400 ms).
@@ -54,16 +63,13 @@ notMatches('ancienne accroche absente de la page', html, /Plus de page perdue/);
 notMatches('aucun flux presse-papiers ou code', html, /Copier le lien|Lien copié|J'ai déjà Patron|id="bridge"|preview_consumer_invite/);
 notMatches('jamais le presse-papiers', html, /clipboard|execCommand/i);
 
-// La carte sociale (source de invite/og.png) : les textes exacts, jamais « boutique », plus l'ancienne accroche.
-// Même règle que la page : aucun point en fin de phrase.
-contains('carte : marque', card, '<div class="brand">Patron</div>');
-contains('carte : titre', card, '<div class="tagline">Votre argent vous attend</div>');
-contains('carte : signature', card, '<div class="sub">Vous le méritez et vous ne payez rien</div>');
-notMatches('carte : vouvoiement, jamais « tu » ni « cadeau »', card, /Ton commerce|dans ta poche|Note qui te doit|même sans internet|>Gratuit\.<|cadeau/i);
-notMatches('carte : anciennes accroches retirées', card, /Ton carnet|Note chaque vente|et fait pour les vendeurs/);
-notMatches('carte : ancienne accroche retirée', card, /Plus de page perdue/);
+// La carte sociale (source de invite/og.png, dessinée par scripts/invite-og-card.py) : les textes exacts, jamais « boutique ».
+contains('carte : marque', card, "BRAND = 'Patron'");
+contains('carte : titre', card, "TAGLINE = '3 heures de plus'");
+contains('carte : suite', card, "SUB_LINES = ['chaque mois pour penser plus grand', 'et faire grandir votre commerce.']");
+notMatches('carte : vouvoiement, jamais « tu » ni « cadeau »', card, /Ton commerce|dans ta poche|Note qui te doit|cadeau/i);
+notMatches('carte : anciennes accroches retirées', card, /Ton carnet|Note chaque vente|Votre argent vous attend|Plus de page perdue/);
 notMatches('carte : jamais « boutique » (toute vendeuse n\u2019a pas de boutique)', card, /boutique/i);
-notMatches('carte : aucun tiret cadratin après « doit »', card.replace(/<title>.*?<\/title>/s, ''), /doit\s*—|—/);
 {
   const png = readFileSync(join(root, 'invite/og.png'));
   check('og.png : un PNG', png.subarray(0, 8).toString('hex') === '89504e470d0a1a0a');
@@ -76,7 +82,7 @@ for (const f of ['invite/index.html', '404.html']) {
   const h = read(f);
   contains(`${f} : og:title`, h, '<meta property="og:title" content="Patron" />');
   contains(`${f} : og:description vide`, h, '<meta property="og:description" content="" />');
-  contains(`${f} : og:image`, h, '<meta property="og:image" content="https://patron.kolilink.com/invite/og.png" />');
+  contains(`${f} : og:image (versionnée)`, h, '<meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261220" />');
 }
 matches('404.html redirige vers /invite?i=', read('404.html'), /\/invite\?i=/);
 

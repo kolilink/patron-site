@@ -3,19 +3,24 @@
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0b10" />
+    <meta name="color-scheme" content="dark" />
 
     <title>Patron</title>
+    <link rel="icon" href="/assets/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/assets/patron-icon-180.png" />
 
     <!-- Open Graph / Twitter — the WhatsApp preview card. Static on purpose:
        this page is served by static GitHub Pages, so og:title is the generic
        invitation title (the inviter's name is rendered client-side for humans,
-       not for crawlers — WhatsApp's crawler does not run JS). -->
+       not for crawlers — WhatsApp's crawler does not run JS).
+       ?v= : WhatsApp garde l'ancienne image par adresse ; changer la carte = changer v. -->
     <meta property="og:title" content="Patron" />
     <meta property="og:description" content="" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://patron.kolilink.com/invite" />
-    <meta property="og:image" content="https://patron.kolilink.com/invite/og.png" />
+    <meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261220" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -25,11 +30,31 @@
          faite — la réponse ne paie que le voyage, pas l'installation. -->
     <link rel="preconnect" href="https://jnxpujsyvbenqgjbvifh.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://jnxpujsyvbenqgjbvifh.supabase.co" />
+    <!-- Une seule police (14 Ko), pour les titres. « optional » : sur un
+         réseau lent la page garde la police du téléphone, et rien ne saute. -->
+    <link rel="preload" href="/p/fonts/dm-sans-600.woff2" as="font" type="font/woff2" crossorigin />
 
     <style>
+        @font-face {
+            font-family: "DM Sans";
+            font-weight: 600;
+            font-display: optional;
+            src: url(/p/fonts/dm-sans-600.woff2) format("woff2");
+        }
+
+        /* Carnet, la nuit : l'encre de l'app, un seul violet (agir ici),
+           le vert de l'argent qui rentre. */
         :root {
-            --purple: #6366F1;
-            --purple-dark: #4F46E5;
+            --bg: #0c0b10;
+            --ink: #f4f2ec;
+            --sub: rgba(244, 242, 236, .64);
+            --faint: rgba(244, 242, 236, .42);
+            --line: rgba(244, 242, 236, .10);
+            --violet: #ada8f7;
+            --fill: #5a51e8;
+            --fill-press: #4a41d6;
+            --green: #84e3aa;
+            --head: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
         * {
@@ -37,132 +62,166 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        html,
+        html {
+            background: var(--bg);
+        }
+
         body {
             margin: 0;
-            padding: 0;
-            height: 100%;
-            overflow: hidden;
-            overscroll-behavior: none;
+            min-height: 100vh;
+            min-height: 100dvh;
+            color: var(--ink);
+            font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            /* Une lueur violette, très douce, en haut : la page respire
+               sans image à télécharger. */
+            background:
+                radial-gradient(120% 60% at 85% -10%, rgba(90, 81, 232, .30), rgba(90, 81, 232, 0) 60%),
+                radial-gradient(90% 50% at -10% 0%, rgba(132, 227, 170, .06), rgba(132, 227, 170, 0) 55%),
+                var(--bg);
+            background-repeat: no-repeat;
         }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background: linear-gradient(180deg, var(--purple) 0%, var(--purple-dark) 100%);
-            color: #fff;
-            /* La page ne bouge jamais : coquille fixée à l'écran (aucun
-               défilement, aucun rebond), hauteur en dvh pour suivre la
-               barre d'outils Safari sans saut. */
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100vh;
-            height: 100dvh;
+        main {
+            max-width: 460px;
+            margin: 0 auto;
+            padding: calc(28px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));
+        }
+
+        /* La marque et, quand il y en a une, la personne qui invite. */
+        .top {
             display: flex;
-            flex-direction: column;
-            justify-content: center;
             align-items: center;
-            text-align: center;
-            /* Le bloc est centré dans l'espace restant au-dessus d'un grand
-               padding bas : le centre optique (là où l'œil lit « centré »)
-               est au-dessus du centre géométrique, et la barre d'adresse
-               iOS mange le bas de l'écran. Le centre du bloc tombe ainsi
-               vers ~40 % de la hauteur visible, le titre dans le tiers haut. */
-            padding: 24px 24px 14vh;
+            gap: 10px;
+            min-height: 32px;
         }
 
-        .card {
-            max-width: 420px;
-            width: 100%;
-            /* Décalage optique fixe. Aucune arrivée : la carte est
-               visible dès la première peinture. Le nom de la personne
-               qui invite ne fait qu'échanger les mots, dans la ligne
-               réservée. */
-            transform: translateY(-28px);
+        .mark {
+            width: 32px;
+            height: 32px;
+            flex: none;
+            display: block;
         }
 
         h1 {
-            /* Le contexte, pas le titre : la personne qui invite (ou
-               « Patron » sans invitée) s'écrit petit, au-dessus de la
-               promesse. Une seule ligne, taille liée à l'écran, et le
-               script réduit encore si le nom est long. */
-            font-size: clamp(14px, 4.2vw, 16px);
+            /* Le contexte, pas le titre : « Patron », ou la personne qui
+               invite. Une seule ligne ; le script réduit si le nom est long. */
+            flex: 1;
+            min-width: 0;
+            margin: 0;
+            font: 600 16px/1.25 var(--head);
+            letter-spacing: -.005em;
             white-space: nowrap;
-            line-height: 1.25;
-            margin: 0 0 8px;
-            font-weight: 600;
-            opacity: .9;
-            /* La place de la ligne est réservée dès le départ : si le nom
-               arrive après, il n'échange que les mots, dans la même
-               ligne — rien ne bouge. */
+            overflow: hidden;
+            text-overflow: ellipsis;
             min-height: 1.25em;
         }
 
-        /* LA promesse : le seul gros titre de la page. La personne
-           au-dessus est le contexte, celle-ci est la raison d'agir. */
+        /* LA promesse. */
         p.lede {
-            font-size: clamp(22px, 6.5vw, 28px);
-            line-height: 1.25;
-            margin: 0 0 26px;
-            font-weight: 700;
+            margin: 40px 0 0;
+            font: 600 min(48px, 8.6vw)/1.08 var(--head);
+            letter-spacing: -.025em;
+            text-wrap: balance;
         }
 
-        .btn {
+        .em {
             display: block;
-            width: 100%;
-            padding: 16px;
-            border-radius: 14px;
+            white-space: nowrap;
+            color: var(--violet);
+        }
+
+        /* L'horloge : un quart du cadran se remplit, 3 heures. Elle a la
+           taille d'une lettre et ne prend aucune place à elle. */
+        .clock {
+            display: inline-block;
+            width: .82em;
+            height: .82em;
+            margin-left: .16em;
+            vertical-align: -.06em;
+            overflow: visible;
+        }
+
+        .clock .rim {
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.4;
+        }
+
+        .clock .wedge {
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 10;
+            /* r = 5 : circonférence 31.42, un quart = 7.85 */
+            stroke-dasharray: 7.854 31.416;
+            opacity: .9;
+            transform: rotate(-90deg);
+            transform-origin: 12px 12px;
+        }
+
+        .clock .hand {
+            stroke: var(--ink);
+            stroke-width: 2.4;
+            stroke-linecap: round;
+            transform-origin: 12px 12px;
+            transform: rotate(90deg);
+        }
+
+        .sub {
+            margin: 18px 0 0;
             font-size: 17px;
-            font-weight: 700;
+            line-height: 1.45;
+            color: var(--sub);
+            max-width: 26em;
+            text-wrap: pretty;
+        }
+
+        #stores {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Galet : un bouton est une capsule. Le premier (le magasin de CE
+           téléphone) est violet ; l'autre reste discret. Appuyer fonce le
+           fond, jamais de transparence. */
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 56px;
+            padding: 0 16px;
+            border-radius: 999px;
+            font: 600 clamp(15px, 4.6vw, 17px)/1.2 var(--head);
+            white-space: nowrap;
+            letter-spacing: -.005em;
             text-decoration: none;
-            cursor: pointer;
-            border: none;
-            margin-bottom: 12px;
-            font-family: inherit;
+            text-align: center;
+            color: var(--ink);
+            background: rgba(244, 242, 236, .06);
+            box-shadow: inset 0 0 0 1px rgba(244, 242, 236, .16);
+            transition: background-color .15s ease;
         }
 
-        .btn-primary {
-            background: #fff;
-            color: var(--purple-dark);
+        .btn:active {
+            background: rgba(244, 242, 236, .13);
         }
 
-        .btn-primary:active {
-            opacity: .85;
-        }
-
-
-
-        .btn-play {
-            background: #fff;
-            color: #202124;
-        }
-
-        .btn-play:active {
-            opacity: .85;
-        }
-
-
-
-        .foot {
-            margin-top: 26px;
-            font-size: 13px;
-            opacity: .75;
-        }
-
-        /* Le repli WhatsApp : un lien texte après l'offre, pas un
-           troisième bouton — l'installation reste la seule grande action. */
-        .wa {
-            font-size: 15px;
-            line-height: 1.5;
-            margin: 30px 0 0;
-            opacity: .92;
-        }
-
-        .wa a {
+        #stores .btn:first-child {
             color: #fff;
-            font-weight: 700;
-            text-decoration: underline;
-            text-underline-offset: 2px;
+            background: var(--fill);
+            box-shadow: 0 10px 30px -10px rgba(90, 81, 232, .8);
+        }
+
+        #stores .btn:first-child:active {
+            background: var(--fill-press);
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid var(--violet);
+            outline-offset: 3px;
         }
 
         /* La preuve, sous les boutons. Elle n'affiche QUE le nombre lu en
@@ -171,79 +230,247 @@
            (rien ne bouge quand elle apparaît). Pas de réponse = pas de
            ligne, jamais un nombre figé. */
         .proof {
+            margin: 16px 0 0;
+            text-align: center;
+            font-size: 14.5px;
+            color: var(--sub);
             font-variant-numeric: tabular-nums;
-            margin-top: 18px;
-            font-size: 13.5px;
-            opacity: .88;
+            text-wrap: balance;
+            transition: opacity .4s ease;
         }
 
         .proof.pending {
             visibility: hidden;
+            opacity: 0;
         }
 
         .proof strong {
-            font-weight: 700;
+            color: var(--ink);
+            font-weight: 600;
         }
 
         /* Le nombre en vert (le vert « Réglé » de l'app). Il s'écrit
            d'un coup, sans rouleau — la ligne ne bouge jamais. */
         .proof .num {
-            color: #8CF0B3;
+            color: var(--green);
         }
 
-        /* Les boutons sont ordonnés (le magasin de SON téléphone en
-           premier) avant la première peinture : jamais le mauvais
-           ordre, et visibles tout de suite. */
+        /* Ce que Patron fait, en trois lignes. */
+        .list {
+            list-style: none;
+            margin: 44px 0 0;
+            padding: 0;
+            border-top: 1px solid var(--line);
+        }
 
-    </style>
-    <noscript>
-        <style>
-            .card,
-            #stores {
-                opacity: 1 !important;
+        .list li {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            padding: 18px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .ico {
+            width: 40px;
+            height: 40px;
+            flex: none;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+            background: rgba(173, 168, 247, .12);
+            color: var(--violet);
+        }
+
+        .ico svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .list b {
+            display: block;
+            font: 600 17px/1.3 var(--head);
+            letter-spacing: -.005em;
+        }
+
+        .list span {
+            display: block;
+            margin-top: 2px;
+            font-size: 15px;
+            line-height: 1.4;
+            color: var(--sub);
+            text-wrap: balance;
+        }
+
+        /* Le repli WhatsApp : un lien texte après l'offre, pas un
+           troisième bouton — l'installation reste la seule grande action. */
+        .wa {
+            margin: 34px 0 0;
+            font-size: 15.5px;
+            line-height: 1.5;
+            color: var(--sub);
+            text-wrap: pretty;
+        }
+
+        .wa a {
+            color: var(--ink);
+            font-weight: 600;
+            text-decoration: underline;
+            text-decoration-color: rgba(173, 168, 247, .7);
+            text-decoration-thickness: 2px;
+            text-underline-offset: 3px;
+        }
+
+        footer {
+            margin-top: 40px;
+            display: flex;
+            gap: 4px;
+            font-size: 13px;
+            color: var(--faint);
+        }
+
+        footer a {
+            color: inherit;
+            text-decoration: none;
+            padding: 12px 8px 12px 0;
+        }
+
+        footer a+a {
+            padding-left: 8px;
+        }
+
+        /* L'arrivée : chaque bloc monte doucement, l'un après l'autre
+           (moins d'une seconde en tout), puis l'horloge remplit son quart.
+           Rien n'attend le réseau. */
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
             }
-        </style>
-    </noscript>
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        @keyframes fill {
+            from {
+                stroke-dasharray: 0 31.416;
+            }
+        }
+
+        @keyframes sweep {
+            from {
+                transform: rotate(0deg);
+            }
+        }
+
+        .r {
+            animation: rise .55s cubic-bezier(.2, .7, .2, 1) both;
+        }
+
+        .r1 { animation-delay: .02s; }
+        .r2 { animation-delay: .08s; }
+        .r3 { animation-delay: .16s; }
+        .r4 { animation-delay: .22s; }
+        .r5 { animation-delay: .30s; }
+
+        /* motion-means : l'horloge avance de 3 heures, la promesse. */
+        .clock .wedge {
+            animation: fill 1.3s cubic-bezier(.3, .6, .2, 1) .45s both;
+        }
+
+        .clock .hand {
+            animation: sweep 1.3s cubic-bezier(.3, .6, .2, 1) .45s both;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .r,
+            .clock .wedge,
+            .clock .hand {
+                animation: none;
+            }
+        }
+
+        @media (min-width: 720px) {
+            main {
+                padding-top: 72px;
+            }
+
+            p.lede {
+                margin-top: 56px;
+            }
+        }
+    </style>
 </head>
 
 <body>
-    <div class="card">
-        <h1 id="title">Patron</h1>
-        <p class="lede">Votre argent vous attend</p>
+    <main>
+        <div class="top r r1">
+            <svg class="mark" viewBox="0 0 180 180" aria-hidden="true">
+                <rect width="180" height="180" rx="40" fill="#5046e3" />
+                <path d="M30 76H52C66 76 70 86 78 100C86 116 96 124 108 112C124 94 140 66 157 40" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <h1 id="title">Patron</h1>
+        </div>
 
-        <div id="stores">
-            <a class="btn btn-primary" id="store-ios" href="https://apps.apple.com/us/app/patron/id6772757310"
+        <p class="lede r r2"><span class="em">3 heures de plus<svg class="clock" viewBox="0 0 24 24" aria-hidden="true"><circle class="rim" cx="12" cy="12" r="10" /><circle class="wedge" cx="12" cy="12" r="5" /><line class="hand" x1="12" y1="12" x2="12" y2="5" /></svg></span> chaque mois pour penser plus grand et faire grandir votre commerce.</p>
+
+        <p class="sub r r3">Notez qui vous doit, gérez votre stock et vos dépenses. Patron est gratuit.</p>
+
+        <div id="stores" class="r r4">
+            <a class="btn" id="store-ios" href="https://apps.apple.com/us/app/patron/id6772757310"
                 target="_blank" rel="noopener">Télécharger sur l'App Store</a>
-
-            <a class="btn btn-play" id="store-play"
-                href="https://play.google.com/store/apps/details?id=com.awall.patron" target="_blank" rel="noopener">
-                Télécharger sur Play Store
-            </a>
+            <a class="btn" id="store-play"
+                href="https://play.google.com/store/apps/details?id=com.awall.patron" target="_blank" rel="noopener">Télécharger sur Play Store</a>
         </div>
         <script>
             // L'ordre des magasins suit le téléphone de la visiteuse,
             // décidé avant que les boutons n'apparaissent. Les deux
             // boutons restent toujours là, pleine taille : la détection
-            // ne choisit que l'ordre. Un « Macintosh » tactile = un iPad.
+            // ne choisit que l'ordre (le premier est le bouton violet).
+            // Un « Macintosh » tactile = un iPad.
             (function () {
                 var ua = navigator.userAgent || '';
                 var w = document.getElementById('stores');
                 if (!w) return;
                 var isIOS = /iPhone|iPad|iPod/i.test(ua)
                     || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 0);
-                if (isIOS) {
-                    w.insertBefore(document.getElementById('store-ios'), document.getElementById('store-play'));
-                }
-                w.classList.add('ready');
+                var ios = document.getElementById('store-ios');
+                var play = document.getElementById('store-play');
+                if (isIOS) w.insertBefore(ios, play);
+                else w.insertBefore(play, ios);
             })();
         </script>
 
-        <div class="proof pending" id="proof"><strong><span id="shop-count" class="num">0</span> vendeurs</strong> déjà sur Patron</div>
+        <div class="proof pending" id="proof"><strong><span id="shop-count" class="num">0</span> commerçants</strong> utilisent déjà Patron</div>
 
-        <div class="foot">Vous le méritez et vous ne payez rien</div>
+        <ul class="list r r5">
+            <li>
+                <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><path d="M17 8h5M19.5 5.5v5" /></svg></div>
+                <div><b>Qui vous doit</b><span>Chaque crédit noté, chaque paiement suivi.</span></div>
+            </li>
+            <li>
+                <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z" /><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8" /></svg></div>
+                <div><b>Votre stock</b><span>Vous savez ce qui reste, sans compter.</span></div>
+            </li>
+            <li>
+                <div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10.5h18M7 15h3" /></svg></div>
+                <div><b>Vos dépenses</b><span>Vous voyez où part l'argent, chaque jour.</span></div>
+            </li>
+        </ul>
 
-        <p class="wa">Pas envie d'installer maintenant ? <a href="https://wa.me/16094454809">Écrivez-nous sur WhatsApp</a>. On vous répond vite. On vous aide à récupérer votre argent.</p>
-    </div>
+        <p class="wa">Pas envie d'installer maintenant ? <a href="https://wa.me/16094454809">Écrivez-nous sur WhatsApp</a>. On vous répond vite.</p>
+
+        <footer><a href="/privacy.html">Confidentialité</a><a href="/terms.html">Conditions</a></footer>
+    </main>
 
     <script>
         // « Sur Patron » : le code QR d'une boutique, lu avec l'appareil photo du téléphone (pas avec Patron).
@@ -255,7 +482,7 @@
                 var c = new URLSearchParams(window.location.search).get('c') || '';
                 if (!/^[A-Za-z0-9_-]{22}$/.test(c)) return;
                 document.querySelector('p.lede').textContent = 'Téléchargez Patron';
-                document.querySelector('.foot').textContent = 'Puis scannez le code à nouveau';
+                document.querySelector('.sub').textContent = 'Puis scannez le code à nouveau';
                 var wa = document.querySelector('.wa');
                 wa.textContent = 'Déjà sur Patron ? ';
                 var open = document.createElement('a');
@@ -320,10 +547,11 @@
 
             function fitTitle() {
                 // Une seule ligne quoi qu'il arrive : on repart de la
-                // taille CSS, puis on réduit jusqu'à ce que ça tienne.
+                // taille CSS, puis on réduit jusqu'à ce que ça tienne
+                // (au-delà, des points de suspension plutôt qu'une 2e ligne).
                 var size = 16;
                 titleEl.style.fontSize = '';
-                while (titleEl.scrollWidth > titleEl.clientWidth && size > 14) {
+                while (titleEl.scrollWidth > titleEl.clientWidth && size > 13) {
                     size -= 1;
                     titleEl.style.fontSize = size + 'px';
                 }
@@ -336,16 +564,13 @@
                 fitTitle();
             }
 
-            // Une seule arrivée : la carte entière se révèle quand le nom
-            // est là — ou après 400 ms au plus tard, avec le titre
-            // générique (le nom n'échangera ensuite que les mots, dans
-            // sa ligne réservée, sans aucun mouvement).
-            var cardEl = document.querySelector('.card');
+            // Le nom arrive dans la ligne réservée : il n'échange que les
+            // mots, rien d'autre ne bouge. Le plafond de 400 ms est gardé
+            // pour la même arrivée qu'avant (la page est déjà visible).
             var revealed = false;
             function reveal() {
                 if (revealed) return;
                 revealed = true;
-                if (cardEl) cardEl.classList.add('ready');
             }
 
             // Inviter name (anon RPC). Any failure → the generic headline.
@@ -365,7 +590,6 @@
                 }).catch(function () {});
                 // Short link: the server resolves the slug. Valid → personalised title AND the Play referrer carries the
                 // RESOLVED inviter id (the app attributes by profile id); invalid or any failure → the generic page.
-                // Same single arrival: the card is revealed when the resolution is done (or at the 400 ms ceiling).
                 fetch(SUPABASE_URL + '/rest/v1/rpc/preview_inviter_by_slug', {
                     method: 'POST',
                     headers: {
@@ -416,9 +640,8 @@
             // agrégat — aucune ligne, aucune donnée). La clé anon est
             // publique par conception ; c'est la fonction qui fait la
             // frontière. Une seule écriture : la réponse en direct, quand
-            // elle arrive (même lente). Il n'y a plus de nombre figé ni de
-            // repli à 900 ms : ce repli écrasait le vrai nombre quand le
-            // direct répondait avant lui (233 puis retour à 215).
+            // elle arrive (même lente). Il n'y a pas de nombre figé ni de
+            // repli : un repli écrasait le vrai nombre (233 puis 215).
             fetch(SUPABASE_URL + '/rest/v1/rpc/public_shop_count', {
                 method: 'POST',
                 headers: {
