@@ -22,11 +22,11 @@ const matches = (label, hay, re) => check(label, re.test(hay));
 const html = read('invite/index.html');
 const card = read('scripts/invite-og-card.py');
 
-// Les textes exacts de la page (la vision du 20 décembre 2026 : 3 heures de plus chaque mois).
+// Les textes exacts de la page (22 décembre 2026 : 17 minutes de plus chaque jour, comme la vidéo).
 contains('titre sans nom : Patron', html, '<h1 id="title">Patron</h1>');
 contains('titre sans nom (script) : Patron', html, ": \"Patron\";");
-contains('promesse', html, '<p class="lede"><span class="em">3 heures de plus</span> chaque mois pour penser plus grand et faire grandir votre commerce.</p>');
-contains('promesse : « 3 heures de plus » ne se coupe jamais', html, '.em {\n            display: block;\n            white-space: nowrap;\n        }');
+contains('promesse', html, '<p class="lede"><span class="em">17 minutes de plus</span> chaque jour pour penser plus grand et faire grandir votre commerce.</p>');
+contains('promesse : « 17 minutes de plus » ne se coupe jamais', html, '.em {\n            display: block;\n            white-space: nowrap;\n');
 contains('ce que fait Patron, et gratuit', html, '<p class="sub">Notez qui vous doit, gérez votre stock et vos dépenses. Patron est gratuit.</p>');
 contains('bouton App Store', html, "Télécharger sur l'App Store");
 contains('bouton Play Store', html, 'Télécharger sur Play Store');
@@ -59,6 +59,7 @@ contains('lien court : le chemin uuid reste (preview_inviter)', html, "fetch(SUP
 matches('lien court : la carte se révèle à la fin de la résolution (slug)', html, /preview_inviter_by_slug[\s\S]{0,900}reveal\(\)/);
 contains('arrivée unique : plafond 400 ms conservé', html, 'setTimeout(reveal, 400);');
 notMatches('ancienne accroche absente de la page', html, /Plus de page perdue/);
+notMatches('plus de « 3 heures » ni « chaque mois » (17 minutes par jour depuis le 22 déc.)', html + card, /3 heures|chaque mois/);
 
 // Ce qui ne doit jamais revenir : bouton copier, flux à code/jeton.
 notMatches('aucun flux presse-papiers ou code', html, /Copier le lien|Lien copié|J'ai déjà Patron|id="bridge"|preview_consumer_invite/);
@@ -66,8 +67,8 @@ notMatches('jamais le presse-papiers', html, /clipboard|execCommand/i);
 
 // La carte sociale (source de invite/og.png, dessinée par scripts/invite-og-card.py) : les textes exacts, jamais « boutique ».
 contains('carte : marque', card, "BRAND = 'Patron'");
-contains('carte : titre', card, "TAGLINE = '3 heures de plus'");
-contains('carte : suite', card, "SUB_LINES = ['chaque mois pour penser plus grand', 'et faire grandir votre commerce.']");
+contains('carte : titre', card, "TAGLINE = '17 minutes de plus'");
+contains('carte : suite', card, "SUB_LINES = ['chaque jour pour penser plus grand', 'et faire grandir votre commerce.']");
 notMatches('carte : vouvoiement, jamais « tu » ni « cadeau »', card, /Ton commerce|dans ta poche|Note qui te doit|cadeau/i);
 notMatches('carte : anciennes accroches retirées', card, /Ton carnet|Note chaque vente|Votre argent vous attend|Plus de page perdue/);
 notMatches('carte : jamais « boutique » (toute vendeuse n\u2019a pas de boutique)', card, /boutique/i);
@@ -83,7 +84,7 @@ for (const f of ['invite/index.html', '404.html']) {
   const h = read(f);
   contains(`${f} : og:title`, h, '<meta property="og:title" content="Patron" />');
   contains(`${f} : og:description vide`, h, '<meta property="og:description" content="" />');
-  contains(`${f} : og:image (versionnée)`, h, '<meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261220b" />');
+  contains(`${f} : og:image (versionnée)`, h, '<meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261222" />');
 }
 matches('404.html redirige vers /invite?i=', read('404.html'), /\/invite\?i=/);
 

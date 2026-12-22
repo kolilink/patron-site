@@ -20,8 +20,8 @@ INK = (244, 242, 236)
 SUB = (160, 158, 160)
 
 BRAND = 'Patron'
-TAGLINE = '3 heures de plus'
-SUB_LINES = ['chaque mois pour penser plus grand', 'et faire grandir votre commerce.']
+TAGLINE = '17 minutes de plus'
+SUB_LINES = ['chaque jour pour penser plus grand', 'et faire grandir votre commerce.']
 
 
 def dm_sans(size):
@@ -47,8 +47,10 @@ d.text(((X + 76) * S, 100 * S), BRAND, font=dm_sans(36), fill=INK, anchor='lm')
 
 # La promesse.
 big = dm_sans(104)
-d.text((X * S, 300 * S), TAGLINE, font=big, fill=INK, anchor='ls')
+# Le « 1 » a une marge à gauche dans la police : on l'aligne à l'encre, pas à la boîte.
 mid = dm_sans(54)
+shift = big.getmask(TAGLINE).getbbox()[0] - mid.getmask(SUB_LINES[0]).getbbox()[0]
+d.text((X * S - shift, 300 * S), TAGLINE, font=big, fill=INK, anchor='ls')
 for i, line in enumerate(SUB_LINES):
     d.text((X * S, (390 + i * 70) * S), line, font=mid, fill=INK, anchor='ls')
 
