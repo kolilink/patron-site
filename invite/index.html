@@ -20,7 +20,7 @@
     <meta property="og:description" content="" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://patron.kolilink.com/invite" />
-    <meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261222" />
+    <meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261222b" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -124,7 +124,12 @@
             display: block;
             white-space: nowrap;
             /* Le « 1 » de « 17 » a du blanc à gauche dans la police : on le ramène sur le bord du texte. */
-            margin-left: -.1em;
+            margin-left: -.15em;
+        }
+
+        /* Les chiffres de DM Sans sont tous aussi larges : le « 1 » laisse un trou qui fait lire « 1 7 ». On le resserre. */
+        .one {
+            letter-spacing: -.2em;
         }
 
         .sub {
@@ -294,7 +299,7 @@
             <h1 id="title">Patron</h1>
         </div>
 
-        <p class="lede"><span class="em">17 minutes de plus</span> chaque jour pour penser plus grand et faire grandir votre commerce.</p>
+        <p class="lede"><span class="em"><span class="one">1</span>7 minutes de plus</span> chaque jour pour penser plus grand et faire grandir votre commerce.</p>
 
         <p class="sub">Notez qui vous doit, gérez votre stock et vos dépenses. Patron est gratuit.</p>
 

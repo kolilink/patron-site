@@ -50,7 +50,13 @@ big = dm_sans(104)
 # Le « 1 » a une marge à gauche dans la police : on l'aligne à l'encre, pas à la boîte.
 mid = dm_sans(54)
 shift = big.getmask(TAGLINE).getbbox()[0] - mid.getmask(SUB_LINES[0]).getbbox()[0]
-d.text((X * S - shift, 300 * S), TAGLINE, font=big, fill=INK, anchor='ls')
+# Les chiffres de DM Sans sont tous aussi larges : sans resserrer, « 17 » se lit « 1 7 ».
+tight = big.getlength('1') - 0.2 * 104 * S if TAGLINE.startswith('1') else 0
+if tight:
+    d.text((X * S - shift, 300 * S), '1', font=big, fill=INK, anchor='ls')
+    d.text((X * S - shift + tight, 300 * S), TAGLINE[1:], font=big, fill=INK, anchor='ls')
+else:
+    d.text((X * S - shift, 300 * S), TAGLINE, font=big, fill=INK, anchor='ls')
 for i, line in enumerate(SUB_LINES):
     d.text((X * S, (390 + i * 70) * S), line, font=mid, fill=INK, anchor='ls')
 
