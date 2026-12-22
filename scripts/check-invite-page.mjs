@@ -25,7 +25,7 @@ const card = read('scripts/invite-og-card.py');
 // Les textes exacts de la page (22 décembre 2026 : 17 minutes de plus chaque jour, comme la vidéo).
 contains('titre sans nom : Patron', html, '<h1 id="title">Patron</h1>');
 contains('titre sans nom (script) : Patron', html, ": \"Patron\";");
-contains('promesse', html, '<p class="lede"><span class="em">17 minutes de plus</span> chaque jour pour penser plus grand et faire grandir votre commerce.</p>');
+contains('promesse', html, '<p class="lede"><span class="em"><span class="one">1</span>7 minutes de plus</span> chaque jour pour penser plus grand et faire grandir votre commerce.</p>');
 contains('promesse : « 17 minutes de plus » ne se coupe jamais', html, '.em {\n            display: block;\n            white-space: nowrap;\n');
 contains('ce que fait Patron, et gratuit', html, '<p class="sub">Notez qui vous doit, gérez votre stock et vos dépenses. Patron est gratuit.</p>');
 contains('bouton App Store', html, "Télécharger sur l'App Store");
@@ -59,6 +59,7 @@ contains('lien court : le chemin uuid reste (preview_inviter)', html, "fetch(SUP
 matches('lien court : la carte se révèle à la fin de la résolution (slug)', html, /preview_inviter_by_slug[\s\S]{0,900}reveal\(\)/);
 contains('arrivée unique : plafond 400 ms conservé', html, 'setTimeout(reveal, 400);');
 notMatches('ancienne accroche absente de la page', html, /Plus de page perdue/);
+contains('promesse : le « 1 » de « 17 » resserré (sinon on lit « 1 7 »)', html, '.one {\n            letter-spacing: -.2em;\n        }');
 notMatches('plus de « 3 heures » ni « chaque mois » (17 minutes par jour depuis le 22 déc.)', html + card, /3 heures|chaque mois/);
 
 // Ce qui ne doit jamais revenir : bouton copier, flux à code/jeton.
@@ -84,7 +85,7 @@ for (const f of ['invite/index.html', '404.html']) {
   const h = read(f);
   contains(`${f} : og:title`, h, '<meta property="og:title" content="Patron" />');
   contains(`${f} : og:description vide`, h, '<meta property="og:description" content="" />');
-  contains(`${f} : og:image (versionnée)`, h, '<meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261222" />');
+  contains(`${f} : og:image (versionnée)`, h, '<meta property="og:image" content="https://patron.kolilink.com/invite/og.png?v=20261222b" />');
 }
 matches('404.html redirige vers /invite?i=', read('404.html'), /\/invite\?i=/);
 
