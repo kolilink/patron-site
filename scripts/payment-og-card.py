@@ -2,6 +2,7 @@
 
 Générique : le robot de WhatsApp ne lit pas le jeton, donc ni nom ni montant.
 Lancer : python3 scripts/payment-og-card.py p/og.png  (police Inter installée)
+Changer la carte = changer aussi ?v= de og:image (WhatsApp garde l'ancienne image par adresse).
 """
 import sys
 from PIL import Image, ImageDraw, ImageFont
@@ -45,7 +46,7 @@ rr((x0 + 6, y0 + 10, x1 + 6, y1 + 10), 30, (64, 55, 196))
 rr((x0, y0, x1, y1), 30, PAPER)
 text((x0 + 40, y0 + 42), 'Vos paiements', ('Bold', 34), INK)
 rr((x0 + 40, y0 + 98, x0 + 220, y0 + 116), 9, BAR)
-rows = [('Achat', None), ('Paiement', GREEN), ('Paiement', GREEN), ('Achat', None)]
+rows = [('Crédit', None), ('Paiement', GREEN), ('Paiement', GREEN), ('Crédit', None)]
 y = y0 + 170
 for label, mark in rows:
     d.line([((x0 + 40) * S, (y - 26) * S), ((x1 - 40) * S, (y - 26) * S)], fill=BAR, width=2 * S)
@@ -60,7 +61,7 @@ for label, mark in rows:
 # Le message : pourquoi ouvrir.
 tx = 590
 text((tx, 178), 'Tout est noté.', ('Bold', 76), PAPER)
-text((tx, 290), 'Vos achats et vos paiements,', ('Medium', 38), (232, 230, 252))
+text((tx, 290), 'Vos crédits et vos paiements,', ('Medium', 38), (232, 230, 252))
 text((tx, 340), 'au même endroit.', ('Medium', 38), (232, 230, 252))
 bx, by = tx, 432
 rr((bx, by, bx + 372, by + 76), 38, PAPER)
