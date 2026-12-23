@@ -17,6 +17,8 @@
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var STORE = 'patron_pay';
   var NB = ' ';
+  /* Entre groupes de trois : une espace fine insécable (U+202F), dessinée fine dans nos polices : « 1 010 160 ». */
+  var GAP = '\u202f';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -27,7 +29,7 @@
   function formatAmount(cents, decimals) {
     var n = Math.max(0, Math.trunc(Number(cents) || 0));
     var whole = Math.trunc(n / 100), frac = n % 100;
-    var g = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+    var g = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, GAP);
     return decimals > 0 ? g + ',' + String(frac).padStart(2, '0') : g;
   }
   function money(page, cents) {
@@ -105,7 +107,7 @@
     if (l === 'Hier') return 'hier';
     return l ? 'le ' + l : '';
   }
-  var KIND = { credit: 'Achat', paid: 'Paiement', refund: 'Remboursé', returned: 'Rendu', cancelled: 'Paiement annulé' };
+  var KIND = { credit: 'Crédit', paid: 'Paiement', refund: 'Remboursé', returned: 'Rendu', cancelled: 'Paiement annulé' };
   function cents(v) { return Math.abs(Math.trunc(Number(v) || 0)); }
   /* Les lignes : `lines` (serveur v337 : achats ET paiements, Reste après chaque ligne, articles) sinon l'ancien
      `last_lines` (les 3 derniers achats seulement). Un genre inconnu n'est jamais montré. */
