@@ -346,9 +346,14 @@ check('relié, iPhone : « Ouvrir » ouvre l’application installée', P.render
 check('pas relié (ou réponse de secours sans follow) : le Play Store simple', href(P.render(live, null, { os: 'android', t: TOKEN })).startsWith('https://play.google.com/')
   && !href(P.render(live, null, { os: 'android', t: TOKEN })).includes('patron_follow'));
 check('jeton mal formé : jamais dans le bouton', !href(P.render(fl, null, { os: 'android', t: 'abc' })).includes('intent://'));
+check('« Vos crédits et paiements avec <boutique> » : nom échappé, jamais coupé au milieu (deux morceaux insécables), sans nom la phrase seule (Seb, 23 déc.)',
+  P.render({ ...fl, shop_name: '<b>' }, null, { os: 'android', t: TOKEN }).includes('<span>avec &lt;b&gt;</span>')
+  && P.render({ ...fl, shop_name: '  ' }, null, { os: 'android', t: TOKEN }).includes('<p class="fwhy"><span>Vos crédits et paiements</span></p>')
+  && !js.includes('Rien n’est noté'));
 { const css = readFileSync(new URL('../p/index.html', import.meta.url), 'utf8');
+  check('« fwhy » : chaque morceau reste sur sa ligne, un nom trop long finit par « … »', css.includes('.fwhy span{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'));
   check('la phrase de « Suivre » a un style à elle seule (un nom partagé l’a fait chevaucher, 13 déc.)', (css.match(/\.fwhy\{/g) || []).length === 1 && P.render(fl, null, { os: 'android', t: TOKEN }).includes('class="fwhy"')); }
-check('relié : « Me prévenir » + la promesse ; sans follow : l’ancien bouton, sans promesse', P.render(fl, null, { os: 'android', t: TOKEN }).includes('>Me prévenir</a>') && P.render(fl, null, { os: 'android', t: TOKEN }).includes('Rien n’est noté à votre nom') && P.render(live, null, { os: 'android', t: TOKEN }).includes('>Suivre dans Patron</a>') && !P.render(live, null, { os: 'android', t: TOKEN }).includes('fwhy'));
+check('relié : « Me prévenir » + la promesse ; sans follow : l’ancien bouton, sans promesse', P.render(fl, null, { os: 'android', t: TOKEN }).includes('>Me prévenir</a>') && P.render(fl, null, { os: 'android', t: TOKEN }).includes('<p class="fwhy"><span>Vos crédits et paiements</span> <span>avec Boutique Mariama</span></p>') && P.render(live, null, { os: 'android', t: TOKEN }).includes('>Suivre dans Patron</a>') && !P.render(live, null, { os: 'android', t: TOKEN }).includes('fwhy'));
 {
   const sent = [];
   const ok = await P.mintTicket(async (u, init) => { sent.push([u, init]); return { status: 200, json: async () => 'TkTkTkTkTkTkTkTkTk_-99' }; }, TOKEN);

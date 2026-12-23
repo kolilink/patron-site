@@ -229,11 +229,19 @@
     if (os === 'ios' && !!page && page.follow === true && TOKEN_RE.test(String(t || ''))) return '/p/suivre/#t=' + t;
     return os === 'ios' ? STORES.ios : STORES.android;
   }
+  /* « Vos crédits et paiements avec <boutique> » (Seb, 23 déc.). Jamais coupé au milieu : sur une ligne si ça tient, sinon
+     « avec <boutique> » passe entier à la ligne ; un nom plus long que la ligne entière finit par « … » (le nom complet est
+     déjà en haut de la page). */
+  function fwhy(page) {
+    var shop = String(page.shop_name || '').trim();
+    return '<p class="fwhy"><span>Vos crédits et paiements</span>' +
+      (shop ? ' <span>avec ' + esc(shop) + '</span>' : '') + '</p>';
+  }
   function follow(os, page, t, ticket) {
     /* Ce que la personne y gagne, pas le nom du produit (13 déc.) : la promesse seulement là où elle est vraie (page.follow :
        chaque achat ou paiement noté lui arrive en notification) ; sinon (secours sans follow) l'ancien bouton, sans phrase. */
     var real = !!page && page.follow === true;
-    return (real ? '<p class="fwhy">Rien n’est noté à votre nom sans que vous le sachiez.</p>' : '') +
+    return (real ? fwhy(page) : '') +
       '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">' + (real ? 'Me prévenir' : 'Suivre dans Patron') + '</a>' +
       (os === 'ios' && page && page.follow === true && TOKEN_RE.test(String(t || ''))
         ? '<a class="open" id="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
