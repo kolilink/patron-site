@@ -232,6 +232,25 @@ check('« Récent » : les 3 plus récentes seulement (achat, paiement « − »
 check('sous le montant : plus de « … payés le … » (c’est la 1re ligne de Récent, Seb 13 déc.)', !lv.includes('payés le') && !/Payé \d/.test(lv));
 check('« payés aujourd’hui » / « payés hier », jamais « le Aujourd’hui »', P.paidOn('2026-12-06', '2026-12-06') === 'aujourd’hui' && P.paidOn('2026-12-05', '2026-12-06') === 'hier' && P.paidOn('2026-12-02', '2026-12-06') === 'le 2 déc.');
 const one = P.render({ ...live, lines: [live.lines[0]] });
+// ── corrections (serveur v357 : `fixes`, sans nom) : premier montant barré, « corrigé », chaque changement avec sa date
+const fixed = { ...live, fixes: [
+  { at: '2026-11-25T09:00:00+00:00', steps: [
+    { at: '2026-11-26T08:00:00+00:00', from: 50_000_000, to: 45_000_000 },
+    { at: '2026-11-27T08:00:00+00:00', from: 45_000_000, to: 40_000_000 }] },
+  { at: '2026-12-06T10:00:00+00:00', steps: [{ at: '2026-12-06T10:30:00+00:00', from: 9_000_000, to: 10_000_000 }] },
+  { at: '2026-12-01T00:00:00Z', steps: [{ at: 'x', from: 1, to: 2 }] }, { at: '<b>', steps: '<b>' }, null] };
+const fx = P.render(fixed, null, { os: 'android' });
+check('correction : premier montant barré au-dessus du montant', fx.includes(`<s>500${GAP}000</s>`) && fx.includes(`<s>90${GAP}000</s>`));
+check('correction : « corrigé » et chaque changement avec sa date, du plus ancien au plus récent',
+  fx.includes('<i>corrigé</i>') && fx.indexOf(`26 nov. : 500${GAP}000 → 450${GAP}000`) > -1
+  && fx.indexOf(`27 nov. : 450${GAP}000 → 400${GAP}000`) > fx.indexOf(`26 nov. : 500${GAP}000 → 450${GAP}000`)
+  && fx.includes(`Aujourd’hui : 90${GAP}000 → 100${GAP}000`));
+check('correction : retrouvée par l’heure de l’achat, même écrite autrement (Z / +00:00)', P.fixOf(fixed, { kind: 'credit', at: '2026-11-25T09:00:00Z', cents: 40_000_000 }) !== null);
+check('correction : jamais sur un paiement, ni sans `at`, ni remis au premier montant',
+  P.fixOf(fixed, { kind: 'paid', at: '2026-11-25T09:00:00Z', cents: 1 }) === null && P.fixOf(fixed, { kind: 'credit', at: '', cents: 1 }) === null
+  && P.fixOf(fixed, { kind: 'credit', at: '2026-11-25T09:00:00Z', cents: 50_000_000 }) === null);
+check('correction : aucun nom ; une entrée abîmée est ignorée', (fx.match(/<i>corrigé<\/i>/g) || []).length === 4 /* 2 achats, dans Récent et dans l’historique */ && !fx.includes('corrigé par'));
+check('sans `fixes` (serveur ancien) : rien de plus', !lv.includes('corrigé') && !lv.includes('<s>'));
 check('une seule ligne : pas de « Tout voir » ni d’historique (Seb, 7 déc.)', one.includes('Récent') && !one.includes('Tout voir') && !one.includes('id="sheet"'));
 const two = P.render({ ...live, lines: live.lines.slice(0, 2) });
 check('deux lignes ou plus : « Tout voir » et l’historique', two.includes('Tout voir') && two.includes('id="sheet"'));

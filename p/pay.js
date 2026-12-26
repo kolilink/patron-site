@@ -141,12 +141,38 @@
     return String(Math.round(n * 1000) / 1000).replace('.', ',');
   }
   function title(l) { return l.kind === 'credit' ? (l.item || KIND.credit) : KIND[l.kind]; }
+  /* Les corrections d'un achat (serveur v357 : `fixes`, sans nom, avec la date de chaque changement). Une ligne est
+     retrouvée par son `at` (l'heure où l'achat a été noté, la même valeur des deux côtés). Une faute de frappe
+     corrigée tout de suite par la boutique, avant que rien ne soit parti, n'y est pas. Seb, 26 déc. : le client voit
+     tous les changements. Sans `fixes` (serveur plus ancien) : rien de plus, comme avant. */
+  function fixesOf(page) {
+    var out = {};
+    (Array.isArray(page && page.fixes) ? page.fixes : []).forEach(function (f) {
+      var t = Date.parse(f && f.at);
+      if (!isFinite(t) || !Array.isArray(f.steps)) return;
+      var steps = f.steps.filter(function (st) { return st && isFinite(Date.parse(st.at)) && isFinite(Number(st.from)) && isFinite(Number(st.to)); })
+        .map(function (st) { return { at: st.at, from: cents(st.from), to: cents(st.to) }; });
+      if (steps.length) out[t] = steps;
+    });
+    return out;
+  }
+  function fixOf(page, l) {
+    if (l.kind !== 'credit' || !l.at) return null;
+    var steps = fixesOf(page)[Date.parse(l.at)];
+    /* Remis à son premier montant : plus rien à barrer, donc rien à montrer (comme dans l'application). */
+    if (!steps || steps[0].from === l.cents) return null;
+    return { first: steps[0].from, steps: steps };
+  }
   /* Une ligne : ce que c'est, le jour ; à droite le montant (« − » pour un paiement), et « Reste … » dans l'historique.
      Un achat avec ses articles s'ouvre d'un toucher. */
   function row(page, l, withReste) {
     var sign = l.kind === 'paid' ? '−' + NB : '';
-    var body = '<span class="mid"><b>' + esc(title(l)) + '</b><small>' + esc(dayLabel(l.day, page.today)) + '</small></span>' +
-      '<span class="num">' + sign + formatAmount(l.cents, page.decimals) +
+    var fix = fixOf(page, l);
+    var changes = fix ? '<span class="fx"><i>corrigé</i>' + fix.steps.map(function (st) {
+      return '<small>' + esc(dayLabel(st.at, page.today)) + ' : ' + formatAmount(st.from, page.decimals) + ' → ' + formatAmount(st.to, page.decimals) + '</small>';
+    }).join('') + '</span>' : '';
+    var body = '<span class="mid"><b>' + esc(title(l)) + '</b><small>' + esc(dayLabel(l.day, page.today)) + '</small>' + changes + '</span>' +
+      '<span class="num">' + (fix ? '<s>' + formatAmount(fix.first, page.decimals) + '</s>' : '') + sign + formatAmount(l.cents, page.decimals) +
       (withReste && l.reste != null ? '<small>Reste ' + formatAmount(l.reste, page.decimals) + '</small>' : '') + '</span>';
     if (!l.items.length) return '<div class="row">' + body + '</div>';
     var items = l.items.map(function (i) {
@@ -490,7 +516,7 @@
     return render(page, q.get('a'), { os: env.os, t: t, fresh: { offline: false }, newAfter: prev ? newestAt(prev.page) : '' });
   }
 
-  var api = { dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, cachedFirst: cachedFirst, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
+  var api = { fixOf: fixOf, dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, cachedFirst: cachedFirst, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
     lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, followHref: followHref, mintTicket: mintTicket, playUrl: playUrl, FN_TICKET: FN_TICKET, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN, FN_EDGE: FN_EDGE };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.PatronPay = api;
