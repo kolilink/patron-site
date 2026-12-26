@@ -237,8 +237,9 @@
   }
   /* « Suivre dans Patron » relie le client à la boutique dans Patron (v342, boutiques où c'est activé : page.follow).
      Android : Patron installé, il s'ouvre sur /invite/?p=<jeton> et la connexion se fait ; sinon le Play Store, avec
-     un ticket à usage unique que Patron lit après l'installation. iPhone : pas de ticket d'installation, donc /p/suivre (connexion Apple sur la page, puis l'App Store), et un second
-     lien « Ouvrir » (patron://) pour qui a déjà l'application : un lien du même domaine n'ouvre jamais l'application depuis Safari. */
+     un ticket à usage unique que Patron lit après l'installation. iPhone : pas de ticket d'installation, donc /p/suivre (connexion Apple sur la page, puis l'App Store) ; pour qui a déjà
+     l'application, la bannière d'Apple (« Ouvrir ») : un lien du même domaine n'ouvre jamais l'application depuis Safari, et
+     une page ne peut pas savoir si une application est installée. */
   var PKG = 'com.awall.patron';
   function playUrl(ticket) {
     return 'https://play.google.com/store/apps/details?id=' + PKG + '&referrer=' +
@@ -268,9 +269,10 @@
        chaque achat ou paiement noté lui arrive en notification) ; sinon (secours sans follow) l'ancien bouton, sans phrase. */
     var real = !!page && page.follow === true;
     return (real ? fwhy(page) : '') +
-      '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">' + (real ? 'Me prévenir' : 'Suivre dans Patron') + '</a>' +
-      (os === 'ios' && page && page.follow === true && TOKEN_RE.test(String(t || ''))
-        ? '<a class="open" id="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
+      '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">' + (real ? 'Me prévenir' : 'Suivre dans Patron') + '</a>';
+    /* Plus de second lien « J’ai déjà Patron · Ouvrir » (Seb, 26 déc. : un seul bouton). Android : ce bouton ouvre déjà
+       Patron s'il est installé, sinon le Play Store. iPhone : la bannière d'Apple en haut (p/index.html) dit « Ouvrir »
+       seulement quand Patron est installé ; le bouton mène à l'inscription puis à l'App Store. */
   }
   /* Le ticket : une demande par visite, jamais bloquante ; sans réponse, le bouton garde le Play Store simple. */
   async function mintTicket(fetchFn, t) {

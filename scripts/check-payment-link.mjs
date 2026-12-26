@@ -360,8 +360,13 @@ const withTicket = href(P.render(fl, null, { os: 'android', t: TOKEN, ticket: 'T
 check('relié, Android : le ticket voyage dans le referrer du Play Store', decodeURIComponent(decodeURIComponent(withTicket.split('S.browser_fallback_url=')[1])).includes('patron_follow=TkTkTkTkTkTkTkTkTk_-99'));
 check('relié, iPhone : la connexion Apple sur /p/suivre, le jeton après #', href(P.render(fl, null, { os: 'ios', t: TOKEN })) === '/p/suivre/#t=' + TOKEN);
 check('non relié, iPhone : l’App Store, comme avant', href(P.render({ ...fl, follow: false }, null, { os: 'ios', t: TOKEN })).includes('apps.apple.com'));
-check('relié, iPhone : « Ouvrir » ouvre l’application installée', P.render(fl, null, { os: 'ios', t: TOKEN }).includes('href="patron://invite?p=' + TOKEN + '"')
-  && !P.render(fl, null, { os: 'android', t: TOKEN }).includes('patron://') && !P.render(live, null, { os: 'ios', t: TOKEN }).includes('patron://'));
+check('un seul bouton (Seb, 26 déc.) : plus de lien « J’ai déjà Patron » à côté', ['ios', 'android'].every((os) => {
+  const h = P.render(fl, null, { os, t: TOKEN });
+  return !h.includes('J’ai déjà Patron') && !h.includes('patron://') && (h.match(/class="cta"/g) || []).length === 1;
+}));
+check('iPhone : la bannière d’Apple dit « Ouvrir » quand Patron est installé, et l’ouvre sur ce compte (jeton vérifié avant)',
+  html.includes('<meta name="apple-itunes-app" content="app-id=6772757310, app-argument=patron://invite?p=\' + t + \'">\')')
+  && /if \(\/iPhone\|iPad\|iPod\/i\.test\(navigator\.userAgent\) && \/\^\[A-Za-z0-9_-\]\{22\}\$\/\.test\(t\)\)/.test(html));
 check('pas relié (ou réponse de secours sans follow) : le Play Store simple', href(P.render(live, null, { os: 'android', t: TOKEN })).startsWith('https://play.google.com/')
   && !href(P.render(live, null, { os: 'android', t: TOKEN })).includes('patron_follow'));
 check('jeton mal formé : jamais dans le bouton', !href(P.render(fl, null, { os: 'android', t: 'abc' })).includes('intent://'));
