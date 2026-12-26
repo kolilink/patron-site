@@ -141,12 +141,38 @@
     return String(Math.round(n * 1000) / 1000).replace('.', ',');
   }
   function title(l) { return l.kind === 'credit' ? (l.item || KIND.credit) : KIND[l.kind]; }
+  /* Les corrections d'un achat (serveur v357 : `fixes`, sans nom, avec la date de chaque changement). Une ligne est
+     retrouvée par son `at` (l'heure où l'achat a été noté, la même valeur des deux côtés). Une faute de frappe
+     corrigée tout de suite par la boutique, avant que rien ne soit parti, n'y est pas. Seb, 26 déc. : le client voit
+     tous les changements. Sans `fixes` (serveur plus ancien) : rien de plus, comme avant. */
+  function fixesOf(page) {
+    var out = {};
+    (Array.isArray(page && page.fixes) ? page.fixes : []).forEach(function (f) {
+      var t = Date.parse(f && f.at);
+      if (!isFinite(t) || !Array.isArray(f.steps)) return;
+      var steps = f.steps.filter(function (st) { return st && isFinite(Date.parse(st.at)) && isFinite(Number(st.from)) && isFinite(Number(st.to)); })
+        .map(function (st) { return { at: st.at, from: cents(st.from), to: cents(st.to) }; });
+      if (steps.length) out[t] = steps;
+    });
+    return out;
+  }
+  function fixOf(page, l) {
+    if (l.kind !== 'credit' || !l.at) return null;
+    var steps = fixesOf(page)[Date.parse(l.at)];
+    /* Remis à son premier montant : plus rien à barrer, donc rien à montrer (comme dans l'application). */
+    if (!steps || steps[0].from === l.cents) return null;
+    return { first: steps[0].from, steps: steps };
+  }
   /* Une ligne : ce que c'est, le jour ; à droite le montant (« − » pour un paiement), et « Reste … » dans l'historique.
      Un achat avec ses articles s'ouvre d'un toucher. */
   function row(page, l, withReste) {
     var sign = l.kind === 'paid' ? '−' + NB : '';
-    var body = '<span class="mid"><b>' + esc(title(l)) + '</b><small>' + esc(dayLabel(l.day, page.today)) + '</small></span>' +
-      '<span class="num">' + sign + formatAmount(l.cents, page.decimals) +
+    var fix = fixOf(page, l);
+    var changes = fix ? '<span class="fx"><i>corrigé</i>' + fix.steps.map(function (st) {
+      return '<small>' + esc(dayLabel(st.at, page.today)) + ' : ' + formatAmount(st.from, page.decimals) + ' → ' + formatAmount(st.to, page.decimals) + '</small>';
+    }).join('') + '</span>' : '';
+    var body = '<span class="mid"><b>' + esc(title(l)) + '</b><small>' + esc(dayLabel(l.day, page.today)) + '</small>' + changes + '</span>' +
+      '<span class="num">' + (fix ? '<s>' + formatAmount(fix.first, page.decimals) + '</s>' : '') + sign + formatAmount(l.cents, page.decimals) +
       (withReste && l.reste != null ? '<small>Reste ' + formatAmount(l.reste, page.decimals) + '</small>' : '') + '</span>';
     if (!l.items.length) return '<div class="row">' + body + '</div>';
     var items = l.items.map(function (i) {
@@ -211,8 +237,9 @@
   }
   /* « Suivre dans Patron » relie le client à la boutique dans Patron (v342, boutiques où c'est activé : page.follow).
      Android : Patron installé, il s'ouvre sur /invite/?p=<jeton> et la connexion se fait ; sinon le Play Store, avec
-     un ticket à usage unique que Patron lit après l'installation. iPhone : pas de ticket d'installation, donc /p/suivre (connexion Apple sur la page, puis l'App Store), et un second
-     lien « Ouvrir » (patron://) pour qui a déjà l'application : un lien du même domaine n'ouvre jamais l'application depuis Safari. */
+     un ticket à usage unique que Patron lit après l'installation. iPhone : pas de ticket d'installation, donc /p/suivre (connexion Apple sur la page, puis l'App Store) ; pour qui a déjà
+     l'application, la bannière d'Apple (« Ouvrir ») : un lien du même domaine n'ouvre jamais l'application depuis Safari, et
+     une page ne peut pas savoir si une application est installée. */
   var PKG = 'com.awall.patron';
   function playUrl(ticket) {
     return 'https://play.google.com/store/apps/details?id=' + PKG + '&referrer=' +
@@ -242,9 +269,10 @@
        chaque achat ou paiement noté lui arrive en notification) ; sinon (secours sans follow) l'ancien bouton, sans phrase. */
     var real = !!page && page.follow === true;
     return (real ? fwhy(page) : '') +
-      '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">' + (real ? 'Me prévenir' : 'Suivre dans Patron') + '</a>' +
-      (os === 'ios' && page && page.follow === true && TOKEN_RE.test(String(t || ''))
-        ? '<a class="open" id="open" href="patron://invite?p=' + t + '">J’ai déjà Patron · Ouvrir</a>' : '');
+      '<a class="cta" id="follow" href="' + esc(followHref(os, page, t, ticket)) + '" rel="noopener">' + (real ? 'Me prévenir' : 'Suivre dans Patron') + '</a>';
+    /* Plus de second lien « J’ai déjà Patron · Ouvrir » (Seb, 26 déc. : un seul bouton). Android : ce bouton ouvre déjà
+       Patron s'il est installé, sinon le Play Store. iPhone : la bannière d'Apple en haut (p/index.html) dit « Ouvrir »
+       seulement quand Patron est installé ; le bouton mène à l'inscription puis à l'App Store. */
   }
   /* Le ticket : une demande par visite, jamais bloquante ; sans réponse, le bouton garde le Play Store simple. */
   async function mintTicket(fetchFn, t) {
@@ -490,7 +518,7 @@
     return render(page, q.get('a'), { os: env.os, t: t, fresh: { offline: false }, newAfter: prev ? newestAt(prev.page) : '' });
   }
 
-  var api = { dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, cachedFirst: cachedFirst, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
+  var api = { fixOf: fixOf, dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, cachedFirst: cachedFirst, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
     lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, followHref: followHref, mintTicket: mintTicket, playUrl: playUrl, FN_TICKET: FN_TICKET, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN, FN_EDGE: FN_EDGE };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.PatronPay = api;

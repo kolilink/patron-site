@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <!-- SÉCURITÉ : seul notre propre code s'exécute ici (le script en ligne est autorisé par son empreinte, vérifiée par scripts/check-payment-link.mjs). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-XaVlinsJQMvDj6mZUoSjJ7xKdd6B9YnwMzG0xA+byro='; connect-src https://jnxpujsyvbenqgjbvifh.supabase.co; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-KAii/CDNb3QMefXijagF4NR+JPdY4pt9em+Sc1j335w='; connect-src https://jnxpujsyvbenqgjbvifh.supabase.co; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <!-- Aperçu WhatsApp : générique (page statique, le robot de WhatsApp n'exécute pas de JavaScript). -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Patron">
@@ -24,6 +24,12 @@
 (function () {
   var h = new URLSearchParams(location.hash.replace(/^#/, '')), q = new URLSearchParams(location.search);
   var t = h.get('t') || q.get('t') || '';
+  /* UN SEUL BOUTON (Seb, 26 déc.) : une page web ne peut pas savoir si Patron est installé sur un iPhone, mais l'iPhone,
+     lui, le sait. La bannière d'Apple en haut de Safari dit « Ouvrir » quand Patron est là (et l'ouvre sur ce compte),
+     « Afficher » sinon. Écrite pendant la lecture de la page, comme si elle était dans le HTML. Jeton vérifié (lettres,
+     chiffres, - et _ seulement), donc rien d'autre ne peut entrer dans la balise. */
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && /^[A-Za-z0-9_-]{22}$/.test(t))
+    document.write('<meta name="apple-itunes-app" content="app-id=6772757310, app-argument=patron://invite?p=' + t + '">');
   /* v339 : la base directement ; si elle ne répond pas, l'ancienne fonction. */
   var o = { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t, referrerPolicy: 'no-referrer', cache: 'no-store' };
   var edge = function () { return fetch('https://jnxpujsyvbenqgjbvifh.supabase.co/functions/v1/payment-page', o); };
@@ -58,6 +64,7 @@ button.row:active{background:var(--press)}
 .mid{flex:1}.mid b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mid small{display:block;color:var(--soft);font-size:14px}
 .num{text-align:right;white-space:nowrap;font-weight:500}.num small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.num s{display:block;font-weight:400;color:var(--soft);font-size:13px}.fx{display:block}.fx i{display:inline-block;font-style:normal;font-size:12px;color:var(--soft);background:var(--line);border-radius:999px;padding:1px 8px;margin:4px 0 2px}.fx small{display:block;color:var(--soft);font-size:13px}
 .items{display:none;padding:0 0 14px;font-size:14px;color:var(--soft);border-bottom:1px solid var(--line)}
 .open+.items{display:block}.row.open{border-bottom:0}
 .items div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.items div span:last-child{white-space:nowrap}
