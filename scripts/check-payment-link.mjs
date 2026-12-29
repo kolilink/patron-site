@@ -22,9 +22,13 @@ const owing = { state: 'owing', shop_name: 'Boutique Mariama', first_name: 'Amin
   last_lines: [{ date: '2026-11-08', item: 'Riz +2', amount_cents: 2_500_000 }] };
 
 // ── montants
-check('85 000 GNF', P.formatAmount(8_500_000, 0) === `85${GAP}000`);
-check('devise à 2 décimales : les centimes restent', P.formatAmount(123_456, 2) === `1${GAP}234,56`);
-check('jamais négatif', P.formatAmount(-5, 0) === '0');
+check('85 000 GNF', P.formatAmount(8_500_000, 'GNF') === `85${GAP}000`);
+check('euro : les centimes restent, avec une virgule', P.formatAmount(123_456, 'EUR') === `1${GAP}234,56`);
+check('dollar : les centimes restent, avec un point (comme l’app)', P.formatAmount(123_456, 'USD') === `1${GAP}234.56`);
+check('un montant rond ne montre pas « ,00 »', P.formatAmount(5_000, 'USD') === '50' && P.formatAmount(5_000, 'EUR') === '50');
+check('franc rwandais : pas de décimales (pas seulement GNF/XOF)', P.formatAmount(1_500_000, 'RWF') === `15${GAP}000`);
+check('dinar tunisien : trois décimales', P.formatAmount(150, 'TND') === '1,500');
+check('jamais négatif', P.formatAmount(-5, 'GNF') === '0');
 check('?a=40000 respecté sous le Reste', P.requestedCents(owing, '40000') === 4_000_000);
 check('?a= égal ou au-dessus du Reste ignoré', P.requestedCents(owing, '85000') === null && P.requestedCents(owing, '999999') === null);
 check('?a= absurde ignoré', ['', '-5', '1e3', '40000.5', 'abc', '0', "1'or'1"].every((x) => P.requestedCents(owing, x) === null));
@@ -264,7 +268,7 @@ check('jours : Aujourd’hui, Hier, puis la date (pas de jour de semaine)', P.da
   && P.dayLabel('2026-11-30', '2026-12-06') === '30 nov.' && P.dayLabel('2026-11-25', '2026-12-06') === '25 nov.' && P.dayLabel('2025-12-31', '2026-12-06') === '31 déc. 2025'
   && P.dayLabel('pas une date', '2026-12-06') === '' && P.dayLabel('2026-11-25', undefined) === '25 nov.');
 check('montant : la taille baisse avec la longueur (une seule ligne, jamais coupé)', P.amountSize('85 000 GNF') === 46 && P.amountSize('5 000 GNF') === 56 && P.amountSize('123 456 789 GNF') === 30 && P.amountSize('1 234 567 890,00 EUR') === 30 && P.amountSize('500 GNF') === 64);
-check('devise à 2 décimales dans le montant et les lignes', (() => { const h = P.render({ ...live, currency: 'EUR', decimals: 2, balance_cents: 123_456 }); return h.includes(`1${GAP}234,56</strong><span>EUR`) && h.includes(`100${GAP}000,00`); })());
+check('devise à 2 décimales dans le montant et les lignes, sans « ,00 » quand c’est rond', (() => { const h = P.render({ ...live, currency: 'EUR', decimals: 2, balance_cents: 123_456 }); return h.includes(`1${GAP}234,56</strong><span>EUR`) && h.includes(`100${GAP}000`) && !h.includes(`100${GAP}000,00`); })());
 check('« Suivre dans Patron » : App Store sur iPhone, Play Store ailleurs', P.render(live, null, { os: 'ios' }).includes('apps.apple.com') && lv.includes('play.google.com') && P.osOf('Mozilla (iPhone; CPU iPhone OS 17)') === 'ios' && P.osOf('Android 13') === 'android');
 check('aucun bloc « Payer par mobile money »', !lv.includes('payd') && !P.render(live, '40000').includes('payd'));
 check('jamais de « Nouveau » (pas de lignes)', !P.render(live, null, { newAfter: '2026-12-01T00:00:00Z' }).includes('Nouveau'));
