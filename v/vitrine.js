@@ -115,11 +115,21 @@
     };
   }
 
-  var WHOLE = { GNF: 1, XOF: 1, XAF: 1, JPY: 1, KRW: 1 };
+  /* Chaque monnaie s'écrit comme dans l'application (src/utils/format.ts, même jeu de codes que p/pay.js) : ses
+     décimales, sa marque décimale (« 1,60 EUR », « 1.60 USD »), rien après la marque quand c'est rond. */
+  var ZERO_DEC = ' BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF ';
+  var THREE_DEC = ' BHD IQD JOD KWD LYD OMR TND ';
+  var COMMA = ' EUR CDF MAD DZD TND MRU CVE AOA MZN MGA HTG STN XAF XOF BRL ARS BOB COP CRC PYG UYU VES CLP RUB UAH BYN KZT GEL AZN TRY IDR VND PLN CZK DKK NOK SEK ISK HUF RON BGN RSD HRK BAM MKD ALL MDL ';
+  function has(set, cur) { return set.indexOf(' ' + String(cur || '').toUpperCase() + ' ') !== -1; }
   function money(cents, cur) {
-    var v = cents / 100, whole = WHOLE[cur];
-    var s = v.toLocaleString('fr-FR', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).replace(/[  ]/g, ' ');
-    return s + ' ' + cur;
+    var n = Math.max(0, Math.round(Number(cents) || 0));
+    var dec = has(ZERO_DEC, cur) ? 0 : has(THREE_DEC, cur) ? 3 : 2;
+    if (dec === 0) n = Math.round(n / 100) * 100;
+    var whole = Math.floor(n / 100), frac = n % 100;
+    var s = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    if (dec > 0 && frac !== 0) s += (has(COMMA, cur) ? ',' : '.') + String(frac).padStart(2, '0') + (dec === 3 ? '0' : '');
+    var label = { XOF: 'FCFA', XAF: 'FCFA', EUR: '€', USD: '$' }[String(cur || '').toUpperCase()] || cur; /* comme l'app */
+    return s + ' ' + label;
   }
 
   fetch(API, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t, referrerPolicy: 'no-referrer', cache: 'no-store' })
