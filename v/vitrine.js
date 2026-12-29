@@ -128,7 +128,8 @@
     var whole = Math.floor(n / 100), frac = n % 100;
     var s = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     if (dec > 0 && frac !== 0) s += (has(COMMA, cur) ? ',' : '.') + String(frac).padStart(2, '0') + (dec === 3 ? '0' : '');
-    return s + ' ' + cur;
+    var label = { XOF: 'FCFA', XAF: 'FCFA', EUR: '€', USD: '$' }[String(cur || '').toUpperCase()] || cur; /* comme l'app */
+    return s + ' ' + label;
   }
 
   fetch(API, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: t, referrerPolicy: 'no-referrer', cache: 'no-store' })

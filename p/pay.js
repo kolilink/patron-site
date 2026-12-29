@@ -33,6 +33,10 @@
   var THREE_DEC = ' BHD IQD JOD KWD LYD OMR TND ';
   var COMMA = ' EUR CDF MAD DZD TND MRU CVE AOA MZN MGA HTG STN XAF XOF BRL ARS BOB COP CRC PYG UYU VES CLP RUB UAH BYN KZT GEL AZN TRY IDR VND PLN CZK DKK NOK SEK ISK HUF RON BGN RSD HRK BAM MKD ALL MDL ';
   function has(set, cur) { return set.indexOf(' ' + String(cur || '').toUpperCase() + ' ') !== -1; }
+  /* Ce qu'on écrit après un montant, comme l'app (Seb, 29 déc., pour toutes les boutiques) : « FCFA », « € », « $ »,
+     sinon le code (« GNF »). Même table que currencyLabel dans src/utils/format.ts. */
+  var LABEL = { XOF: 'FCFA', XAF: 'FCFA', EUR: '€', USD: '$' };
+  function currencyLabel(cur) { var c = String(cur || '').toUpperCase(); return LABEL[c] || c; }
   function decimalsOf(cur) { return has(ZERO_DEC, cur) ? 0 : has(THREE_DEC, cur) ? 3 : 2; }
   /* Montants exacts, en centimes (×100) comme dans la base ; jamais négatifs. `cur` : le code de la monnaie. */
   function formatAmount(cents, cur) {
@@ -45,7 +49,7 @@
     return g + (has(COMMA, cur) ? ',' : '.') + String(frac).padStart(2, '0') + (dec === 3 ? '0' : '');
   }
   function money(page, cents) {
-    return formatAmount(cents == null ? page.balance_cents : cents, page.currency) + ' ' + esc(page.currency);
+    return formatAmount(cents == null ? page.balance_cents : cents, page.currency) + ' ' + esc(currencyLabel(page.currency));
   }
   /* La boutique peut demander moins que le total (?a=40000). Entier positif, strictement sous le Reste. */
   function requestedCents(page, raw) {
@@ -217,10 +221,10 @@
       /* Plus de « 160 000 payés le 8 déc. » : c'est la 1re ligne de « Récent », juste dessous (Seb, 13 déc. : moins de texte en haut). */
       lab = 'Vous devez'; amt = page.balance_cents;
     }
-    var a = formatAmount(amt, page.currency), px = amountSize(a + ' ' + page.currency);
+    var a = formatAmount(amt, page.currency), px = amountSize(a + ' ' + currencyLabel(page.currency));
     return '<div class="shop">' + MARK + '<span>' + esc(page.shop_name) + '</span>' + shopSeen(page, fresh) + '</div>' +
       '<p class="lbl">' + lab + '</p>' +
-      '<p class="amt"><strong style="font-size:min(' + px + 'px,' + (px / 3.6).toFixed(1) + 'vw)">' + a + '</strong><span>' + esc(page.currency) + '</span></p>' +
+      '<p class="amt"><strong style="font-size:min(' + px + 'px,' + (px / 3.6).toFixed(1) + 'vw)">' + a + '</strong><span>' + esc(currencyLabel(page.currency)) + '</span></p>' +
       (sub ? '<p class="last">' + sub + '</p>' : '') +
       (fresh && fresh.offline ? '<p class="last off">Hors ligne · ' + agoLong(fresh.ago) + '</p>' : '') +
       (fresh && fresh.updating ? '<p class="last off">Mise à jour…</p>' : '');
@@ -531,7 +535,7 @@
   }
 
   var api = { fixOf: fixOf, dayLabel: dayLabel, paidOn: paidOn, qtyText: qtyText, linesOf: linesOf, amountSize: amountSize, agoLong: agoLong, osOf: osOf, readCache: readCache, CACHE: CACHE, cachedFirst: cachedFirst, refreshOnce: refreshOnce, cleanPayer: cleanPayer, FN_PAY: FN_PAY, startBody: startBody, checkBody: checkBody, attemptFrom: attemptFrom, remembered: remembered, checkOnce: checkOnce, startPay: startPay, STORE: STORE,
-    lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, requestedCents: requestedCents, render: render, followHref: followHref, mintTicket: mintTicket, playUrl: playUrl, FN_TICKET: FN_TICKET, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN, FN_EDGE: FN_EDGE };
+    lastState: function () { return last; }, tokenFrom: tokenFrom, request: request, looksLikeRepeat: looksLikeRepeat, agoText: agoText, renderAttempt: renderAttempt, demo: demo, REASONS: REASONS, formatAmount: formatAmount, currencyLabel: currencyLabel, requestedCents: requestedCents, render: render, followHref: followHref, mintTicket: mintTicket, playUrl: playUrl, FN_TICKET: FN_TICKET, inactive: inactive, unavailable: unavailable, loadAndRender: loadAndRender, esc: esc, FN: FN, FN_EDGE: FN_EDGE };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   root.PatronPay = api;
   var app = root.document && root.document.getElementById('app');
